@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -127,8 +127,8 @@ td.now { font-weight: 700; }
 .filters button:hover { color: var(--ink); }
 .filters button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
 details.finding { margin-bottom: 10px; transition: border-color .15s; }
-details.finding:hover, details.finding[open] { border-color: color-mix(in srgb, var(--red) 55%, var(--line)); }
-details.calm:hover, details.calm[open] { border-color: var(--muted); }
+details.finding:hover { border-color: color-mix(in srgb, var(--red) 55%, var(--line)); }
+details.calm:hover { border-color: var(--muted); }
 .finding summary { list-style: none; cursor: pointer; padding: 20px 26px; display: grid; grid-template-columns: 1fr 350px 70px; gap: 26px; align-items: center; border-radius: 20px; }
 .finding summary::-webkit-details-marker { display: none; }
 .finding summary h3 { position: relative; padding-left: 27px; }
@@ -215,7 +215,7 @@ footer ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
 <div class="agenda"><div class="wrap">
   <nav aria-label="Agenda" id="nav"></nav>
   <button class="plain clock" id="clock" type="button">Start meeting</button>
-  <button class="plain theme" id="theme" type="button">Light</button>
+  <button class="plain theme" id="theme" type="button">Dark</button>
 </div></div>
 <main class="wrap" id="page"></main>
 <div id="tip" role="status" hidden></div>
@@ -389,7 +389,7 @@ footer ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
         return el("li", {}, el("i", { style: { background: "var(" + p[2] + ")" } }), p[1], el("b", {}, percent(N.time[p[0]])));
       }))));
   }
-  health.append(el("details", { class: "finding calm", style: { "margin-top": "16px" } },
+  health.append(el("details", { open: true, class: "finding calm", style: { "margin-top": "16px" } },
     el("summary", { style: { display: "block" } }, el("h3", {}, "All numbers")),
     el("div", { style: { padding: "0 26px 22px" } }, el("table", { class: LAST ? "measures" : "" },
       el("thead", {}, el("tr", {}, el("th", {}, "Typical pull request"), el("th", { class: "num" }, "Now"), LAST && el("th", { class: "num" }, "Last time"), LAST && el("th", { class: "num" }, "Change"))),
@@ -422,7 +422,7 @@ footer ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
   }
 
   /* 3. Findings */
-  var found = section("findings", "What keeps coming back", "One square is one pull request, in the order they were merged. Filled squares had this mistake. Open a finding for the proof.");
+  var found = section("findings", "What keeps coming back", "One square is one pull request, in the order they were merged. Filled squares had this mistake. Click a finding to fold it away.");
   var FOUND = R.findings.slice().sort(function (a, b) { return b.prs.length - a.prs.length; });
   var cards = {}, picks = {};
   function filter(stage) {
@@ -436,7 +436,7 @@ footer ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
     })));
   FOUND.forEach(function (f) {
     var titles = f.prs.map(function (n) { return "#" + n; }).join(", ");
-    found.append(cards[f.id] = el("details", { class: "finding", id: f.id },
+    found.append(cards[f.id] = el("details", { class: "finding", id: f.id, open: true },
       el("summary", {},
         el("div", {}, el("h3", {}, f.title), el("div", { class: "sub" },
           f.serious && el("span", { class: "mark bad" }, "serious"), f.seen_before && el("span", { class: "mark you" }, "also last time"),
@@ -515,7 +515,7 @@ footer ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
     plan.append(card);
   });
   if (!R.actions.length) plan.append(el("div", { class: "panel" }, "Nothing is worth changing this time. That is a good result."));
-  if ((R.other_ideas || []).length) plan.append(el("details", { class: "finding calm" },
+  if ((R.other_ideas || []).length) plan.append(el("details", { open: true, class: "finding calm" },
     el("summary", { style: { display: "block" } }, el("h3", {}, "Other ideas, not now (" + R.other_ideas.length + ")")),
     el("ul", { style: { padding: "0 26px 22px 46px", display: "grid", gap: "8px" } }, R.other_ideas.map(function (i) { return el("li", {}, el("b", {}, i.title), ", in " + i.target + ". " + i.why); }))));
   var text = el("textarea", { readonly: true, "aria-label": "The decisions as text" }), said = el("span", { class: "muted small", role: "status" });
@@ -575,7 +575,7 @@ footer ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
 
   var root = document.documentElement, theme = document.getElementById("theme");
   function paint(dark) { root.dataset.theme = dark ? "dark" : "light"; theme.textContent = dark ? "Light" : "Dark"; }
-  paint(true);
+  paint(false);
   theme.addEventListener("click", function () { paint(root.dataset.theme !== "dark"); });
 })();
 </script>
