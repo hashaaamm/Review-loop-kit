@@ -51,6 +51,16 @@ cd -P "$dir/repo" # its real path, as Claude writes it: on macOS the temporary f
 skill=.claude/skills/rlk-capture-lessons
 [ -f "$skill/SKILL.md" ] || { echo "the skill is not on $base yet" >&2; exit 1; }
 
+# Where a new rule goes. There is no chat here, and `pr` needs the link that setup makes.
+rules=comment
+if [ "${CAPTURE_LESSONS_RULES:-}" = pr ]; then
+  if [ -L .claude/rules/lessons ] && [ "$(readlink .claude/rules/lessons)" = ../../docs/agent-rules ]; then
+    rules="pr"
+  else
+    echo "no link .claude/rules/lessons on $base: a new rule goes in the summary (run /rlk-capture-lessons setup)"
+  fi
+fi
+
 # Only what the skill needs. It can push this one branch and nothing else.
 allow=(
   Read Grep Glob Edit Write
@@ -74,6 +84,6 @@ if [ -z "$dry" ]; then
 fi
 
 # CAPTURE_LESSONS=off keeps this run from starting another one.
-CAPTURE_LESSONS=off claude -p "/rlk-capture-lessons $pr --here $dry" \
+CAPTURE_LESSONS=off claude -p "/rlk-capture-lessons $pr --here --rules $rules $dry" \
   --permission-mode dontAsk --max-budget-usd "${CAPTURE_LESSONS_BUDGET:-3}" --strict-mcp-config \
   --allowedTools "${allow[@]}" </dev/null

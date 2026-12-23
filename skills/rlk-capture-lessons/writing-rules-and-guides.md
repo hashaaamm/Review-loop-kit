@@ -20,7 +20,8 @@ line in an existing file is better than a new file.
 
 Only when the repository has nothing:
 
-- a rule in `.claude/rules/<topic>.md`, from [`templates/rule.md`](templates/rule.md);
+- a rule in `docs/agent-rules/<topic>.md` when `.claude/rules/lessons` links there (see
+  [`setup.md`](setup.md)), otherwise in `.claude/rules/<topic>.md`, from [`templates/rule.md`](templates/rule.md);
 - a guide in `docs/guides/<topic>.md`, from [`templates/guide.md`](templates/guide.md). An agent does not
   find a guide by itself, so add one line to a rule or to `CLAUDE.md` that says when to read it.
 

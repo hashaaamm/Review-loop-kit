@@ -38,13 +38,15 @@ worker are for Claude Code.
 ## Use
 
 ```
+/rlk-capture-lessons setup
 /rlk-capture-lessons 128
 /rlk-capture-lessons 128 --dry-run
 /rlk-pipeline-retro --last 20
 /rlk-pipeline-retro --since 2026-01-31
 ```
 
-**By itself:** installing turns nothing on. The [hook guide](skills/rlk-capture-lessons/hook-guide.md) shows how
+**By itself:** installing turns nothing on. Run `/rlk-capture-lessons setup` first: it asks when and how it should
+run and where new rules go, and changes your settings after your yes. The [hook guide](skills/rlk-capture-lessons/hook-guide.md) shows how
 to start `rlk-capture-lessons` on every merge, ready-to-merge label or LGTM: with a Claude Code hook that runs
 it in the background, or with a GitHub Action.
 

@@ -1,7 +1,14 @@
 # Run rlk-capture-lessons by itself
 
-Installing the skill turns nothing on: until you add one of the triggers below, it runs only when you ask
-for it, with `/rlk-capture-lessons <number>`.
+Installing the skill turns nothing on. **Start with setup:**
+
+```
+/rlk-capture-lessons setup
+```
+
+It checks what you need, asks when and how the skill should run and where new rules go, shows the change to
+your settings, and makes it after your yes. Background runs do not start before that. The rest of this page
+explains what setup does, for when you want to do it by hand.
 
 | You want | Use | Reads AI chats? |
 | --- | --- | --- |
@@ -52,11 +59,12 @@ have it for yourself only, put it in `.claude/settings.local.json` and keep that
 
 ### 2. Choose how it runs
 
-`CAPTURE_LESSONS` decides what [`hook.sh`](hook.sh) does:
+`CAPTURE_LESSONS` decides what [`hook.sh`](hook.sh) does. Until it is set, the hook only says that setup is
+missing:
 
 | Mode | What it does | Sure to run? | Permissions |
 | --- | --- | --- | --- |
-| `ask` (default) | Tells Claude to run the skill, which works in a background sub-agent of your session | Nearly always: Claude still decides | Those of your session |
+| `ask` | Tells Claude to run the skill, which works in a background sub-agent of your session | Nearly always: Claude still decides | Those of your session |
 | `force` | Starts [`worker.sh`](worker.sh), a separate `claude -p` in the background | Yes, Claude has no say | A short fixed list |
 | `off` | Nothing | - | - |
 
@@ -67,17 +75,34 @@ session:
 {
   "env": {
     "CAPTURE_LESSONS": "force",
+    "CAPTURE_LESSONS_RULES": "comment",
     "CAPTURE_LESSONS_CHECK": "npm test"
   }
 }
 ```
 
-### 3. Settings, when you need them
+### 3. Choose where a new rule goes
+
+Tests, checks and guides come as a PR. Rules live in `.claude/`, which Claude Code protects: a run without
+a person there may not write in it. So you choose, with `CAPTURE_LESSONS_RULES`:
+
+| Value | Where the rule goes | Needs |
+| --- | --- | --- |
+| `comment` (default) | In the summary on the PR, ready to paste | Nothing |
+| `chat` | Shown to you in the session, and you say where to put it | `ask` mode |
+| `pr` | In the lessons PR, in `docs/agent-rules/` | A link, made by setup and committed |
+
+For `pr`, the link `.claude/rules/lessons` points to `docs/agent-rules`, so Claude Code loads what is there
+as rules. That means **every file in that folder becomes an instruction to Claude for the whole project**, so
+review those PRs like code. Without the link on the branch you merge into, the worker uses `comment`.
+
+### 4. Other settings
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `CAPTURE_LESSONS_ON` | `merge ready lgtm` | The events that start it. For merges only: `merge` |
 | `CAPTURE_LESSONS_LABEL` | `ready-to-merge` | The label that means ready |
+| `CAPTURE_LESSONS_RULES` | `comment` | Where a new rule goes, see above |
 | `CAPTURE_LESSONS_CHATS` | on | `off` reads no AI chats |
 | `CAPTURE_LESSONS_CHECK` | `pre-commit run` | `force` only: the command that runs your project's own checks |
 | `CAPTURE_LESSONS_BUDGET` | `3` | `force` only: stop a run at this many dollars |
@@ -88,10 +113,6 @@ It needs `claude` on your `PATH`, and the skill committed on the branch you merg
 worktree of its own in a temporary folder and removes it afterwards, so your checkout is not touched. It can
 push only `lessons/pr-<n>`, open a PR from it, and comment on the PR it learns from. It cannot merge. Each
 run is a session of its own that you pay for.
-
-It cannot write in `.claude/`, which Claude Code protects when nobody is there. A lesson that needs a rule in
-`.claude/rules/` comes as text in the summary, ready to paste. Tests, checks and guides elsewhere in the
-repository do come as a PR.
 
 The log is `rlk-capture-lessons-<n>.log` in your temporary folder (`$TMPDIR`, or `/tmp`).
 

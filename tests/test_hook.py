@@ -85,8 +85,19 @@ class Hook(unittest.TestCase):
             timeout=30,
         )
 
-    def test_ask_is_the_default_and_off_is_silent(self):
-        self.assertIn("Run the rlk-capture-lessons skill once", self.hook("gh pr merge 12 --squash"))
+    def test_nothing_runs_before_setup(self):
+        for mode in ({}, {"CAPTURE_LESSONS": ""}, {"CAPTURE_LESSONS": "typo"}):
+            said = self.hook("gh pr merge 12", **mode)
+            self.assertIn("not set up yet. Do not run it", said)
+            self.assertIn("/rlk-capture-lessons setup", said)
+        self.assertFalse(self.record.exists())
+        self.assertEqual(self.hook("gh pr view 12"), "")
+
+    def test_ask_passes_the_choice_and_off_is_silent(self):
+        for choice, passed in (("chat", "chat"), ("pr", "pr"), ("", "comment"), ("x; rm", "comment")):
+            said = self.hook("gh pr merge 12 --squash", CAPTURE_LESSONS="ask", CAPTURE_LESSONS_RULES=choice)
+            self.assertIn("Start one background sub-agent", said)
+            self.assertIn(f"--rules {passed}.", said)
         self.assertEqual(self.hook("gh pr merge 12", CAPTURE_LESSONS="off"), "")
 
     def test_it_starts_on_a_merge_a_ready_label_and_an_lgtm(self):
@@ -98,10 +109,12 @@ class Hook(unittest.TestCase):
             ("lgtm", 'gh pr comment 12 --body "LGTM, nice & small"'),
         ):
             with self.subTest(command):
-                self.assertIn(f"({event})", self.hook(command))
-                self.assertIn(f"({event})", self.hook(command, CAPTURE_LESSONS_ON=event))
-                self.assertEqual(self.hook(command, CAPTURE_LESSONS_ON="other"), "")
-        self.assertIn("(ready)", self.hook("gh pr edit 1 --add-label ship", CAPTURE_LESSONS_LABEL="ship"))
+                self.assertIn(f"({event})", self.hook(command, CAPTURE_LESSONS="ask"))
+                self.assertIn(f"({event})", self.hook(command, CAPTURE_LESSONS="ask", CAPTURE_LESSONS_ON=event))
+                self.assertEqual(self.hook(command, CAPTURE_LESSONS="ask", CAPTURE_LESSONS_ON="other"), "")
+        self.assertIn(
+            "(ready)", self.hook("gh pr edit 1 --add-label ship", CAPTURE_LESSONS="ask", CAPTURE_LESSONS_LABEL="ship")
+        )
 
     def test_it_stays_silent_on_other_commands(self):
         for command in (
@@ -113,7 +126,7 @@ class Hook(unittest.TestCase):
             "git commit -m 'gh pr merge 12'",
         ):
             with self.subTest(command):
-                self.assertEqual(self.hook(command), "")
+                self.assertEqual(self.hook(command, CAPTURE_LESSONS="ask"), "")
 
     def test_force_starts_the_worker_on_the_right_pull_request(self):
         repo = self.project()
@@ -162,6 +175,21 @@ class Hook(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         for refused in ("git push", "gh pr create", "gh pr comment"):
             self.assertNotIn(refused, self.record.read_text())
+
+    def test_a_rule_goes_in_the_pull_request_only_with_the_link(self):
+        repo = self.project()
+        for choice in ("pr", "chat", ""):
+            self.assertEqual(self.worker("12", cwd=repo, CAPTURE_LESSONS_RULES=choice).returncode, 0)
+            self.assertIn("--rules comment", self.record.read_text())
+        (repo / "docs" / "agent-rules").mkdir(parents=True)
+        (repo / "docs" / "agent-rules" / "README.md").write_text("Rules\n")
+        (repo / ".claude" / "rules").mkdir()
+        (repo / ".claude" / "rules" / "lessons").symlink_to("../../docs/agent-rules")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "link")
+        git(repo, "push", "-q", "origin", "main")
+        self.assertEqual(self.worker("12", cwd=repo, CAPTURE_LESSONS_RULES="pr").returncode, 0)
+        self.assertIn("--rules pr", self.record.read_text())
 
     def test_an_open_pull_request_needs_a_reason(self):
         repo = self.project()
