@@ -23,7 +23,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import median
 
-MARKER = "<!-- capture-lessons -->"
+MARKER = "<!-- rlk-capture-lessons -->"
 OWN_BRANCHES = ("lessons/", "retro/")
 FIX_TITLE = re.compile(r"^\W*(fix|hotfix|bugfix|bug|revert)\b", re.I)
 NOISY_FILES = re.compile(r"(^|/)(CHANGELOG\.md|package-lock\.json|[^/]*\.lock|pnpm-lock\.yaml)$", re.I)
@@ -188,7 +188,7 @@ def report(repo: str, prs: list, notes: list) -> str:
         for fix, old in pairs
     ] or ["None found in these pull requests."]
     seen = [(p, s) for p in prs for s in p["seen"]]
-    lines += ["", "## Seen once, noted by capture-lessons", ""]
+    lines += ["", "## Seen once, noted by rlk-capture-lessons", ""]
     lines += [f'- "{s}" ([{p["number"]}]({p["url"]}))' for p, s in seen] or ["None."]
     lines += ["", "## What each pull request needed"]
     quiet = []
@@ -275,7 +275,7 @@ def main(argv: list) -> int:
     except GhError as error:
         print(f"collect: {error}", file=sys.stderr)
         return 1
-    output = args.output or Path(tempfile.mkdtemp(prefix="pipeline-retro-")) / "evidence.md"
+    output = args.output or Path(tempfile.mkdtemp(prefix="rlk-pipeline-retro-")) / "evidence.md"
     output.write_text(text, encoding="utf-8")
     print(output)
     return 0

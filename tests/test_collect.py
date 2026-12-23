@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-SCRIPT = Path(__file__).resolve().parent.parent / "skills" / "pipeline-retro" / "collect.py"
+SCRIPT = Path(__file__).resolve().parent.parent / "skills" / "rlk-pipeline-retro" / "collect.py"
 spec = importlib.util.spec_from_file_location("collect", SCRIPT)
 collect = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(collect)
@@ -56,7 +56,7 @@ PULLS = {
             },
             {"author": {"login": "ana"}, "state": "COMMENTED", "submittedAt": "2026-03-01T08:05:00Z", "body": "me"},
         ],
-        comments=[{"body": "<!-- capture-lessons -->\n**capture-lessons**\nSeen once: double submit"}],
+        comments=[{"body": "<!-- rlk-capture-lessons -->\n**rlk-capture-lessons**\nSeen once: double submit"}],
     ),
     2: pull(2, "Fix double submit", 5),
     3: pull(3, "Unrelated", 6, files=[{"path": "uv.lock"}]),

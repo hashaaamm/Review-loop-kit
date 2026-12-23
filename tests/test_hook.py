@@ -1,4 +1,4 @@
-"""Tests of capture-lessons's hook and worker with fake `gh` and `claude` programs: nothing is posted."""
+"""Tests of rlk-capture-lessons's hook and worker with fake `gh` and `claude` programs: nothing is posted."""
 
 import json
 import os
@@ -9,7 +9,7 @@ import time
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parent.parent / "skills" / "capture-lessons"
+SKILL = Path(__file__).resolve().parent.parent / "skills" / "rlk-capture-lessons"
 GH = """#!/usr/bin/env bash
 case "$*" in
   "pr view --json number --jq .number") echo 77 ;;
@@ -54,7 +54,7 @@ class Hook(unittest.TestCase):
         origin, repo = self.tmp / "origin.git", self.tmp / "project"
         git(self.tmp, "init", "-q", "--bare", "-b", "main", str(origin))
         git(self.tmp, "init", "-q", "-b", "main", str(repo))
-        target = repo / ".claude" / "skills" / "capture-lessons"
+        target = repo / ".claude" / "skills" / "rlk-capture-lessons"
         target.mkdir(parents=True)
         (target / "SKILL.md").write_text((SKILL / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
         git(repo, "add", "-A")
@@ -86,7 +86,7 @@ class Hook(unittest.TestCase):
         )
 
     def test_ask_is_the_default_and_off_is_silent(self):
-        self.assertIn("run the capture-lessons skill once", self.hook("gh pr merge 12 --squash"))
+        self.assertIn("run the rlk-capture-lessons skill once", self.hook("gh pr merge 12 --squash"))
         self.assertEqual(self.hook("gh pr merge 12", CAPTURE_LESSONS="off"), "")
 
     def test_force_starts_the_worker_on_the_right_pull_request(self):
@@ -96,7 +96,7 @@ class Hook(unittest.TestCase):
             if self.record.exists() and self.record.read_text().count("\n") > 5:
                 break
             time.sleep(0.1)
-        self.assertIn("/capture-lessons 12 --here", self.record.read_text())
+        self.assertIn("/rlk-capture-lessons 12 --here", self.record.read_text())
         link = "gh pr merge https://github.com/a/b/pull/34"
         self.assertIn("running on PR 34 ", self.hook(link, CAPTURE_LESSONS="force"))
         self.assertIn("running on PR 77 ", self.hook("gh pr merge --squash", CAPTURE_LESSONS="force"))
@@ -134,7 +134,7 @@ class Hook(unittest.TestCase):
         blocks = re.findall(r"```json\n(.*?)```", (SKILL / "hook-guide.md").read_text(encoding="utf-8"), re.S)
         hook = json.loads(blocks[0])["hooks"]["PostToolUse"][0]["hooks"][0]
         self.assertEqual(hook["if"], "Bash(gh pr merge *)")
-        self.assertIn("/.claude/skills/capture-lessons/hook.sh", hook["command"])
+        self.assertIn("/.claude/skills/rlk-capture-lessons/hook.sh", hook["command"])
 
 
 if __name__ == "__main__":

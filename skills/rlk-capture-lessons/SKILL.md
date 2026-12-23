@@ -1,6 +1,6 @@
 ---
-name: capture-lessons
-description: "Use when a person asks what a merged pull request can teach, or when the capture-lessons hook asks for it; not on your own after a merge. Reads what had to change after the first version (review comments, later commits, failed checks), decides whether anything is worth improving, and then either opens one small PR with a rule, guide, test or check, or leaves a comment of a few lines on the merged PR. Most PRs need no change."
+name: rlk-capture-lessons
+description: "Use when a person asks what a merged pull request can teach, or when the rlk-capture-lessons hook asks for it; not on your own after a merge. Reads what had to change after the first version (review comments, later commits, failed checks), decides whether anything is worth improving, and then either opens one small PR with a rule, guide, test or check, or leaves a comment of a few lines on the merged PR. Most PRs need no change."
 argument-hint: "<PR number> [--dry-run] [--here]"
 context: fork
 allowed-tools: Read, Grep, Glob, Bash(gh pr view *), Bash(gh pr list *), Bash(gh pr diff *), Bash(gh pr checks *), Bash(gh run list *), Bash(gh run view *)
@@ -35,7 +35,7 @@ Stop, change nothing, and say why in one line when:
 
 - no PR number was given and none can be found, or the PR is not merged;
 - its branch starts with `lessons/` (it came from this skill, and learning from it would never end);
-- it already has a comment that holds `<!-- capture-lessons -->`.
+- it already has a comment that holds `<!-- rlk-capture-lessons -->`.
 
 ## 2. Collect the evidence
 
@@ -68,7 +68,7 @@ One cause per mistake:
 Open a PR only when **all** of these hold for a mistake:
 
 1. **It matters.** Either the same kind of mistake is in at least one other PR (look at the last 10
-   merged PRs, their review comments, and the `Seen once` lines of earlier capture-lessons comments),
+   merged PRs, their review comments, and the `Seen once` lines of earlier rlk-capture-lessons comments),
    or this one alone was serious: security, lost data, a broken release, or a bug that reached the
    main branch.
 2. **The repo can prevent it.** You can name the change, and say how it would have caught this
@@ -135,8 +135,8 @@ list of everything you read.
 After opening a PR:
 
 ```
-<!-- capture-lessons -->
-**capture-lessons**: opened #<new PR>
+<!-- rlk-capture-lessons -->
+**rlk-capture-lessons**: opened #<new PR>
 What happened: <the mistake, one line>
 What it changes: <the rule, guide, test or check, one line>
 ```
@@ -144,8 +144,8 @@ What it changes: <the rule, guide, test or check, one line>
 Advice only:
 
 ```
-<!-- capture-lessons -->
-**capture-lessons**: no change needed in the repo
+<!-- rlk-capture-lessons -->
+**rlk-capture-lessons**: no change needed in the repo
 Next time: <one concrete suggestion, such as what the story should have said>
 Seen once: <the mistake in a few words, if it could come back>
 ```
@@ -153,8 +153,8 @@ Seen once: <the mistake in a few words, if it could come back>
 All good:
 
 ```
-<!-- capture-lessons -->
-**capture-lessons**: all good, nothing to improve
+<!-- rlk-capture-lessons -->
+**rlk-capture-lessons**: all good, nothing to improve
 ```
 
 `Seen once` is this skill's memory: the next run reads it to see that a mistake came back. Leave the

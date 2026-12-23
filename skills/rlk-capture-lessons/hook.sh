@@ -17,7 +17,7 @@ case "${CAPTURE_LESSONS:-ask}" in
   off) exit 0 ;;
   force) ;;
   *)
-    say "A gh pr merge command just ran. If it merged a pull request, run the capture-lessons skill once with that PR's number. It works in a background sub-agent, so carry on and do not wait for it. Skip it when nothing was merged yet (--auto, --help), or when the merged branch starts with lessons/."
+    say "A gh pr merge command just ran. If it merged a pull request, run the rlk-capture-lessons skill once with that PR's number. It works in a background sub-agent, so carry on and do not wait for it. Skip it when nothing was merged yet (--auto, --help), or when the merged branch starts with lessons/."
     exit 0
     ;;
 esac
@@ -30,11 +30,11 @@ pr=$(sed -nE 's/.*gh pr merge([^;&|]*).*/\1/p' <<<"$command" | tr ' ' '\n' |
   sed -nE 's#^(https://[^ ]*/pull/)?([0-9]+)$#\2#p' | head -n 1)
 [ -n "$pr" ] || pr=$(gh pr view --json number --jq .number 2>/dev/null)
 if ! [[ "$pr" =~ ^[0-9]+$ ]]; then
-  say "capture-lessons did not start: the number of the merged PR was not found. Run /capture-lessons <number>."
+  say "rlk-capture-lessons did not start: the number of the merged PR was not found. Run /rlk-capture-lessons <number>."
   exit 0
 fi
 
-log="${TMPDIR:-/tmp}/capture-lessons-$pr.log"
+log="${TMPDIR:-/tmp}/rlk-capture-lessons-$pr.log"
 nohup bash "$here/worker.sh" "$pr" >"$log" 2>&1 </dev/null &
-say "capture-lessons is running on PR $pr in a separate background process. Do not run the skill yourself. Its log is $log."
+say "rlk-capture-lessons is running on PR $pr in a separate background process. Do not run the skill yourself. Its log is $log."
 exit 0

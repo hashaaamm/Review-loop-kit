@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the capture-lessons skill on one merged PR, in a throwaway worktree, without a person.
+# Runs the rlk-capture-lessons skill on one merged PR, in a throwaway worktree, without a person.
 # Usage: bash worker.sh <PR number> [--dry-run]     Started by hook.sh in force mode.
 set -euo pipefail
 check=${CAPTURE_LESSONS_CHECK:-pre-commit run} # the command that runs this repository's own checks
@@ -15,12 +15,12 @@ IFS=$'\t' read -r state base head < <(gh pr view "$pr" --json state,baseRefName,
 case "$head" in lessons/*) echo "PR $pr came from this skill: nothing to do"; exit 0 ;; esac
 
 repo=$(git rev-parse --show-toplevel)
-dir=$(mktemp -d "${TMPDIR:-/tmp}/capture-lessons-$pr.XXXXXX")
+dir=$(mktemp -d "${TMPDIR:-/tmp}/rlk-capture-lessons-$pr.XXXXXX")
 trap 'cd "$repo"; git -C "$repo" worktree remove --force "$dir/repo" 2>/dev/null || true; rm -rf "$dir"' EXIT
 git -C "$repo" fetch --quiet origin "$base"
 git -C "$repo" worktree add --quiet --detach "$dir/repo" "origin/$base"
 cd "$dir/repo"
-[ -f .claude/skills/capture-lessons/SKILL.md ] || { echo "the skill is not on $base yet" >&2; exit 1; }
+[ -f .claude/skills/rlk-capture-lessons/SKILL.md ] || { echo "the skill is not on $base yet" >&2; exit 1; }
 
 # Only what the skill needs. It can push this one branch and nothing else.
 allow=(
@@ -42,6 +42,6 @@ if [ "$dry" != --dry-run ]; then
 fi
 
 # CAPTURE_LESSONS=off keeps this run from starting another one.
-CAPTURE_LESSONS=off claude -p "/capture-lessons $pr --here $dry" \
+CAPTURE_LESSONS=off claude -p "/rlk-capture-lessons $pr --here $dry" \
   --permission-mode dontAsk --max-budget-usd "${CAPTURE_LESSONS_BUDGET:-3}" --strict-mcp-config \
   --allowedTools "${allow[@]}" </dev/null
