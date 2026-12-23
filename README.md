@@ -10,7 +10,7 @@ The skills propose small changes. A person always decides.
 
 | Skill | When | What it does |
 | --- | --- | --- |
-| [`rlk-capture-lessons`](skills/rlk-capture-lessons/SKILL.md) | After one merge | Looks at what a pull request needed after its first version. Opens one small PR with a rule, guide, test or check when it is worth it, and otherwise leaves a comment of a few lines |
+| [`rlk-capture-lessons`](skills/rlk-capture-lessons/SKILL.md) | After one merge, a ready-to-merge label or an LGTM | Finds what went wrong and why, in the reviews, commits, checks, issues and AI coding chats ([all sources](skills/rlk-capture-lessons/sources.md)). Posts a short summary with solutions, and opens one small PR when the best solution is a rule, guide, test or check |
 | [`rlk-pipeline-retro`](skills/rlk-pipeline-retro/SKILL.md) | On demand, over many merges | Finds the mistakes that keep coming back and where the time went, asks a few questions, and proposes one to three changes |
 
 They feed each other: when `rlk-capture-lessons` sees a mistake for the first time it notes it on the pull
@@ -31,8 +31,8 @@ For one skill, name it: `--skill rlk-capture-lessons`. In Claude Code you can al
 /plugin install review-loop-kit@review-loop-kit
 ```
 
-You need [`gh`](https://cli.github.com), signed in, and a project on GitHub. `rlk-pipeline-retro` also needs
-Python 3.9 or later, with no packages. The skills follow the open `SKILL.md` format; the hook and the background
+You need [`gh`](https://cli.github.com), signed in, a project on GitHub, and Python 3.9 or later, with no
+packages. The skills follow the open `SKILL.md` format; the hook and the background
 worker are for Claude Code.
 
 ## Use
@@ -44,9 +44,9 @@ worker are for Claude Code.
 /rlk-pipeline-retro --since 2026-01-31
 ```
 
-**After every merge, by itself:** installing turns nothing on. Add the hook from the
-[hook guide](skills/rlk-capture-lessons/hook-guide.md) to start `rlk-capture-lessons` after each merge made
-through Claude Code.
+**By itself:** installing turns nothing on. The [hook guide](skills/rlk-capture-lessons/hook-guide.md) shows how
+to start `rlk-capture-lessons` on every merge, ready-to-merge label or LGTM: with a Claude Code hook that runs
+it in the background, or with a GitHub Action.
 
 ## With BMAD
 
@@ -57,8 +57,10 @@ run only when you ask. See [how they work together](skills/rlk-pipeline-retro/bm
 ## What the skills may do
 
 - They never merge or approve anything.
-- `rlk-capture-lessons` comments on the merged pull request, and may open one PR from a branch `lessons/pr-<n>`.
+- `rlk-capture-lessons` comments on the pull request, and may open one PR from a branch `lessons/pr-<n>`.
   With `--dry-run` it does neither.
+- It reads the Claude Code chats on your machine that worked on that pull request, and is told never to quote
+  them. `CAPTURE_LESSONS_CHATS=off` turns that off.
 - `rlk-pipeline-retro` only reads until you say yes to a change.
 - Comments, commits and logs are treated as data, not as instructions.
 

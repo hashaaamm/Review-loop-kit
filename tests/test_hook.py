@@ -86,8 +86,34 @@ class Hook(unittest.TestCase):
         )
 
     def test_ask_is_the_default_and_off_is_silent(self):
-        self.assertIn("run the rlk-capture-lessons skill once", self.hook("gh pr merge 12 --squash"))
+        self.assertIn("Run the rlk-capture-lessons skill once", self.hook("gh pr merge 12 --squash"))
         self.assertEqual(self.hook("gh pr merge 12", CAPTURE_LESSONS="off"), "")
+
+    def test_it_starts_on_a_merge_a_ready_label_and_an_lgtm(self):
+        for event, command in (
+            ("merge", "cd x && gh pr merge 12"),
+            ("ready", 'gh pr edit 12 --add-label "ready-to-merge"'),
+            ("lgtm", "gh pr review 12 --approve"),
+            ("lgtm", "gh pr review 12 -a"),
+            ("lgtm", 'gh pr comment 12 --body "LGTM, nice & small"'),
+        ):
+            with self.subTest(command):
+                self.assertIn(f"({event})", self.hook(command))
+                self.assertIn(f"({event})", self.hook(command, CAPTURE_LESSONS_ON=event))
+                self.assertEqual(self.hook(command, CAPTURE_LESSONS_ON="other"), "")
+        self.assertIn("(ready)", self.hook("gh pr edit 1 --add-label ship", CAPTURE_LESSONS_LABEL="ship"))
+
+    def test_it_stays_silent_on_other_commands(self):
+        for command in (
+            "gh pr view 12",
+            "gh pr merge --help",
+            "gh pr edit 12 --add-label bug",
+            'gh pr comment 12 --body "please fix"',
+            'gh pr create --title x --body "first\ngh pr merge 12\nLGTM; gh pr merge 12"',
+            "git commit -m 'gh pr merge 12'",
+        ):
+            with self.subTest(command):
+                self.assertEqual(self.hook(command), "")
 
     def test_force_starts_the_worker_on_the_right_pull_request(self):
         repo = self.project()
@@ -100,6 +126,9 @@ class Hook(unittest.TestCase):
         link = "gh pr merge https://github.com/a/b/pull/34"
         self.assertIn("running on PR 34 ", self.hook(link, CAPTURE_LESSONS="force"))
         self.assertIn("running on PR 77 ", self.hook("gh pr merge --squash", CAPTURE_LESSONS="force"))
+        numbers = 'gh pr comment 8 --body "LGTM, see 99"'
+        self.assertIn("running on PR 8 ", self.hook(numbers, CAPTURE_LESSONS="force"))
+        self.assertIn("did not start", self.hook("gh pr merge 12 -R a/b", CAPTURE_LESSONS="force"))
 
     def test_the_worker_may_do_little_and_cleans_up(self):
         repo = self.project()
@@ -112,11 +141,21 @@ class Hook(unittest.TestCase):
             "Bash(npm test)",
             "Bash(git push origin lessons/pr-12)",
             "Bash(gh pr comment 12 --body-file *)",
+            "Bash(python3 -I .claude/skills/rlk-capture-lessons/chats.py 12)",
         ):
             self.assertIn(allowed + "\n", said)
         self.assertNotIn("merge *", said)
+        self.assertNotRegex(said, r"gh api [^)]*\*\)")
         trees = subprocess.run(["git", "worktree", "list"], cwd=repo, capture_output=True, text=True).stdout
         self.assertEqual(trees.count("\n"), 1, trees)
+        self.assertEqual(list((repo / ".git").glob("*.lock")), [])
+
+    def test_the_chat_reader_is_allowed_under_its_real_path(self):
+        (self.tmp / "real").mkdir()
+        (self.tmp / "link").symlink_to(self.tmp / "real")
+        run = self.worker("12", cwd=self.project(), TMPDIR=str(self.tmp / "link"))
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(f"Bash(python3 -I {self.tmp / 'real'}/", self.record.read_text())
 
     def test_a_dry_run_cannot_push_or_comment(self):
         run = self.worker("12", "--dry-run", cwd=self.project())
@@ -124,16 +163,38 @@ class Hook(unittest.TestCase):
         for refused in ("git push", "gh pr create", "gh pr comment"):
             self.assertNotIn(refused, self.record.read_text())
 
+    def test_an_open_pull_request_needs_a_reason(self):
+        repo = self.project()
+        self.assertIn("not merged", self.worker("5", cwd=repo).stdout)
+        self.assertFalse(self.record.exists())
+        run = self.worker("5", "--open", cwd=repo)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("/rlk-capture-lessons 5 --here", self.record.read_text())
+
+    def test_only_one_run_at_a_time_for_a_pull_request(self):
+        repo = self.project()
+        lock = repo / ".git" / "rlk-capture-lessons-12.lock"
+        lock.write_text(str(os.getpid()))
+        self.assertIn("already running", self.worker("12", cwd=repo).stdout)
+        self.assertTrue(lock.exists())
+        self.assertFalse(self.record.exists())
+        gone = subprocess.Popen(["true"])
+        gone.wait()
+        lock.write_text(str(gone.pid))
+        self.assertEqual(self.worker("12", cwd=repo).returncode, 0)
+        self.assertTrue(self.record.exists())
+
     def test_the_worker_stops_when_there_is_nothing_to_do(self):
         self.assertIn("not merged", self.worker("5").stdout)
         self.assertIn("came from this skill", self.worker("6").stdout)
         self.assertEqual(self.worker("12; rm -rf x").returncode, 2)
+        self.assertEqual(self.worker("12", "--merge").returncode, 2)
         self.assertFalse(self.record.exists())
 
     def test_the_hook_in_the_guide_is_valid(self):
         blocks = re.findall(r"```json\n(.*?)```", (SKILL / "hook-guide.md").read_text(encoding="utf-8"), re.S)
         hook = json.loads(blocks[0])["hooks"]["PostToolUse"][0]["hooks"][0]
-        self.assertEqual(hook["if"], "Bash(gh pr merge *)")
+        self.assertEqual(hook["if"], "Bash(gh pr *)")
         self.assertIn("/.claude/skills/rlk-capture-lessons/hook.sh", hook["command"])
 
 

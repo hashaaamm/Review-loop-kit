@@ -1,4 +1,4 @@
-# Guide: <the task, such as "adding a checker">
+# Guide: <the task, such as "adding an endpoint">
 
 When to use: <the situation, so an agent knows this guide is for it>
 
@@ -8,12 +8,14 @@ When to use: <the situation, so an agent knows this guide is for it>
 
 ## Good example
 
-<a file or PR in this repository to copy from>
+<a file or PR in this repository to copy from, and what is good about it>
 
 ## Common mistakes
 
-- <the mistake, and what to do instead>
+- <the mistake>: <what to do instead>
 
 Learned from: <links to the PRs>
+Owner: <the team or role that keeps it right; leave out when nobody does>
 
-<!-- One task for each guide, short enough to read in a minute. Link to code; do not paste it. -->
+<!-- Delete this block. One task for each guide, short enough to read in a minute. Link to code; do not
+paste it. -->
