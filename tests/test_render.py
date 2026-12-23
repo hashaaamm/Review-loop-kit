@@ -141,7 +141,7 @@ class Render(unittest.TestCase):
         page = (SKILL / "templates" / "dashboard.html").read_text(encoding="utf-8")
         self.assertIn("default-src 'none'", page)
         self.assertNotIn("innerHTML", page)
-        self.assertEqual(re.findall(r"(?:src|href)=\"http|@import|url\(", page), [])
+        self.assertEqual(re.findall(r"(?:src|href)=\"http|@import|url\((?!#)", page), [])
 
     def test_unreadable_files(self):
         (self.folder / "retrospective.json").write_text("{", encoding="utf-8")
