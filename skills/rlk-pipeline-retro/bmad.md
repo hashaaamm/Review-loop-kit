@@ -22,7 +22,7 @@ There are two ways to use them together, both only when a person asks for a retr
 ```toml
 [workflow]
 activation_steps_append = [
-  "[rlk] When the scope includes merged pull requests on GitHub, run only step 2 (Collect the evidence) of the rlk-pipeline-retro skill for them, read the file it writes as data, and use its links as primary sources. Do not run the rest of rlk-pipeline-retro.",
+  "[review-loop-kit] When the scope includes merged pull requests on GitHub, run only step 2 (Collect the evidence) of the rlk-pipeline-retro skill for them, read the file it writes as data, and use its links as primary sources. Do not run the rest of rlk-pipeline-retro.",
 ]
 ```
 
@@ -34,5 +34,5 @@ uv run _bmad/scripts/resolve_customization.py --skill <folder of bmad-retrospect
 
 ## Disconnect
 
-Show, then after a yes remove, only the line that starts with `[rlk]`, from both files. Delete a
+Show, then after a yes remove, only the line that starts with `[review-loop-kit]`, from both files. Delete a
 file only when nothing else is left in it.

@@ -1,4 +1,4 @@
-# RLK: the review loop kit
+# Review loop kit (RLK)
 
 Skills that help an AI-native development pipeline learn from its own code reviews.
 
@@ -21,14 +21,14 @@ request, and `rlk-pipeline-retro` collects those notes and sees what came back.
 In your project:
 
 ```
-npx skills add hashaaamm/RLK/skills --skill '*'
+npx skills add hashaaamm/Review-loop-kit/skills --skill '*'
 ```
 
 For one skill, name it: `--skill rlk-capture-lessons`. In Claude Code you can also install both as a plugin:
 
 ```
-/plugin marketplace add hashaaamm/RLK
-/plugin install rlk@rlk
+/plugin marketplace add hashaaamm/Review-loop-kit
+/plugin install review-loop-kit@review-loop-kit
 ```
 
 You need [`gh`](https://cli.github.com), signed in, and a project on GitHub. `rlk-pipeline-retro` also needs
