@@ -23,8 +23,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import median
 
-MARKER = "<!-- learn-from-pr -->"
-OWN_BRANCHES = ("learn/", "retro/")
+MARKER = "<!-- capture-lessons -->"
+OWN_BRANCHES = ("lessons/", "retro/")
 FIX_TITLE = re.compile(r"^\W*(fix|hotfix|bugfix|bug|revert)\b", re.I)
 NOISY_FILES = re.compile(r"(^|/)(CHANGELOG\.md|package-lock\.json|[^/]*\.lock|pnpm-lock\.yaml)$", re.I)
 SECRET = re.compile(
@@ -188,7 +188,7 @@ def report(repo: str, prs: list, notes: list) -> str:
         for fix, old in pairs
     ] or ["None found in these pull requests."]
     seen = [(p, s) for p in prs for s in p["seen"]]
-    lines += ["", "## Seen once, noted by learn-from-pr", ""]
+    lines += ["", "## Seen once, noted by capture-lessons", ""]
     lines += [f'- "{s}" ([{p["number"]}]({p["url"]}))' for p, s in seen] or ["None."]
     lines += ["", "## What each pull request needed"]
     quiet = []

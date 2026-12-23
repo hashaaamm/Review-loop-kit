@@ -1,6 +1,6 @@
 ---
 name: pipeline-retro
-description: "Use when a person asks for a retrospective over several merged pull requests: a sprint, an epic, a month, or the last 20. Finds the mistakes that keep coming back and where the time went, asks the few questions the data cannot answer, and proposes one to three changes to how the work is planned, built, checked or reviewed. In a BMAD project it hands the evidence to bmad-retrospective. Also use to connect or disconnect the two. For one merged pull request, use learn-from-pr."
+description: "Use when a person asks for a retrospective over several merged pull requests: a sprint, an epic, a month, or the last 20. Finds the mistakes that keep coming back and where the time went, asks the few questions the data cannot answer, and proposes one to three changes to how the work is planned, built, checked or reviewed. In a BMAD project it hands the evidence to bmad-retrospective. Also use to connect or disconnect the two. For one merged pull request, use capture-lessons."
 argument-hint: "[--last N | --since YYYY-MM-DD | --pr N N N] or connect | disconnect"
 ---
 
@@ -24,7 +24,7 @@ everything that turns an idea into merged code: planning, criteria, building, ch
 ## 1. Choose the pull requests
 
 Use what the person named. Without a choice, take the last 20 and say so. Fewer than about five show
-no pattern: say that, and offer `learn-from-pr` for each one.
+no pattern: say that, and offer `capture-lessons` for each one.
 
 ## 2. Collect the evidence
 
@@ -38,7 +38,7 @@ python3 -I <skill>/collect.py --pr 12 15 19
 
 It needs `gh`, signed in, and changes nothing. It prints the path of a Markdown file: read all of it.
 It holds, for each pull request, the time to a first review and to the merge, the review comments, the
-commits after opening and the failed checks; then possible bugs fixed later, and what `learn-from-pr`
+commits after opening and the failed checks; then possible bugs fixed later, and what `capture-lessons`
 noted as seen once.
 
 Know its limits. A rebase makes old commits look new. A short time from opening to merging says nothing

@@ -56,7 +56,7 @@ PULLS = {
             },
             {"author": {"login": "ana"}, "state": "COMMENTED", "submittedAt": "2026-03-01T08:05:00Z", "body": "me"},
         ],
-        comments=[{"body": "<!-- learn-from-pr -->\n**learn-from-pr**\nSeen once: double submit"}],
+        comments=[{"body": "<!-- capture-lessons -->\n**capture-lessons**\nSeen once: double submit"}],
     ),
     2: pull(2, "Fix double submit", 5),
     3: pull(3, "Unrelated", 6, files=[{"path": "uv.lock"}]),
@@ -79,7 +79,7 @@ def fake_gh(*args):
         return json.dumps({"nameWithOwner": "acme/claims"})
     if args[:2] == ("pr", "list"):
         listed = [p for p in PULLS.values() if p["mergedAt"]]
-        listed.append(pull(9, "From the skill itself", 9, headRefName="learn/pr-1"))
+        listed.append(pull(9, "From the skill itself", 9, headRefName="lessons/pr-1"))
         return json.dumps(listed)
     if args[:2] == ("pr", "view"):
         return json.dumps(PULLS[int(args[2])])
@@ -119,7 +119,7 @@ class Evidence(unittest.TestCase):
         self.assertIn('"Fix double submit" changed files of [1]', part)
         self.assertNotIn("Unrelated", part)
 
-    def test_what_learn_from_pr_noted(self):
+    def test_what_capture_lessons_noted(self):
         self.assertIn('- "double submit" ([1]', evidence())
 
     def test_choice_of_pull_requests(self):

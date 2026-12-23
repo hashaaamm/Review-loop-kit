@@ -1,12 +1,12 @@
 ---
-name: learn-from-pr
-description: "Use when a person asks what a merged pull request can teach, or when the learn-from-pr hook asks for it; not on your own after a merge. Reads what had to change after the first version (review comments, later commits, failed checks), decides whether anything is worth improving, and then either opens one small PR with a rule, guide, test or check, or leaves a comment of a few lines on the merged PR. Most PRs need no change."
+name: capture-lessons
+description: "Use when a person asks what a merged pull request can teach, or when the capture-lessons hook asks for it; not on your own after a merge. Reads what had to change after the first version (review comments, later commits, failed checks), decides whether anything is worth improving, and then either opens one small PR with a rule, guide, test or check, or leaves a comment of a few lines on the merged PR. Most PRs need no change."
 argument-hint: "<PR number> [--dry-run] [--here]"
 context: fork
 allowed-tools: Read, Grep, Glob, Bash(gh pr view *), Bash(gh pr list *), Bash(gh pr diff *), Bash(gh pr checks *), Bash(gh run list *), Bash(gh run view *)
 ---
 
-# Learn from a merged PR
+# Capture the lessons of a merged PR
 
 PR to learn from: $ARGUMENTS
 
@@ -34,8 +34,8 @@ clients or personal details out of them.
 Stop, change nothing, and say why in one line when:
 
 - no PR number was given and none can be found, or the PR is not merged;
-- its branch starts with `learn/` (it came from this skill, and learning from it would never end);
-- it already has a comment that holds `<!-- learn-from-pr -->`.
+- its branch starts with `lessons/` (it came from this skill, and learning from it would never end);
+- it already has a comment that holds `<!-- capture-lessons -->`.
 
 ## 2. Collect the evidence
 
@@ -68,7 +68,7 @@ One cause per mistake:
 Open a PR only when **all** of these hold for a mistake:
 
 1. **It matters.** Either the same kind of mistake is in at least one other PR (look at the last 10
-   merged PRs, their review comments, and the `Seen once` lines of earlier learn-from-pr comments),
+   merged PRs, their review comments, and the `Seen once` lines of earlier capture-lessons comments),
    or this one alone was serious: security, lost data, a broken release, or a bug that reached the
    main branch.
 2. **The repo can prevent it.** You can name the change, and say how it would have caught this
@@ -92,11 +92,11 @@ or touch its files:
 
 ```
 git fetch origin <base branch>
-git worktree add -b learn/pr-<n> <a new temporary folder> origin/<base branch>
+git worktree add -b lessons/pr-<n> <a new temporary folder> origin/<base branch>
 ```
 
 With `--here` you are already in a throwaway worktree at the base branch: run only
-`git switch -c learn/pr-<n>`, work here, and leave the worktree for the caller to remove. Only a few
+`git switch -c lessons/pr-<n>`, work here, and leave the worktree for the caller to remove. Only a few
 commands are allowed then, so write them exactly as this file does, one at a time.
 
 - Prefer a test or a check over a written rule, and a line in an existing file over a new file.
@@ -111,8 +111,8 @@ commands are allowed then, so write them exactly as this file does, one at a tim
   skill. When that is what is needed, say so in the comment instead.
 - Run the repository's own checks on the change. If they fail and you cannot fix it, open no PR and
   say so in the comment. If you could not run them, say that in the PR.
-- Commit, then `git push origin learn/pr-<n>`, then `gh pr create --base <base branch> --head
-  learn/pr-<n> --title "<title>" --body-file <file>`. Its text is: the mistake, with a link to where
+- Commit, then `git push origin lessons/pr-<n>`, then `gh pr create --base <base branch> --head
+  lessons/pr-<n> --title "<title>" --body-file <file>`. Its text is: the mistake, with a link to where
   it happened; what this changes; how it would have caught the mistake.
 - **Never merge it, approve it, or turn on auto-merge.** A person decides.
 - Remove the worktree you made when the PR is open.
@@ -135,8 +135,8 @@ list of everything you read.
 After opening a PR:
 
 ```
-<!-- learn-from-pr -->
-**learn-from-pr**: opened #<new PR>
+<!-- capture-lessons -->
+**capture-lessons**: opened #<new PR>
 What happened: <the mistake, one line>
 What it changes: <the rule, guide, test or check, one line>
 ```
@@ -144,8 +144,8 @@ What it changes: <the rule, guide, test or check, one line>
 Advice only:
 
 ```
-<!-- learn-from-pr -->
-**learn-from-pr**: no change needed in the repo
+<!-- capture-lessons -->
+**capture-lessons**: no change needed in the repo
 Next time: <one concrete suggestion, such as what the story should have said>
 Seen once: <the mistake in a few words, if it could come back>
 ```
@@ -153,8 +153,8 @@ Seen once: <the mistake in a few words, if it could come back>
 All good:
 
 ```
-<!-- learn-from-pr -->
-**learn-from-pr**: all good, nothing to improve
+<!-- capture-lessons -->
+**capture-lessons**: all good, nothing to improve
 ```
 
 `Seen once` is this skill's memory: the next run reads it to see that a mistake came back. Leave the

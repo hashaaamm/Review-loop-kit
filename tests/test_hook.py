@@ -1,4 +1,4 @@
-"""Tests of learn-from-pr's hook and worker with fake `gh` and `claude` programs: nothing is posted."""
+"""Tests of capture-lessons's hook and worker with fake `gh` and `claude` programs: nothing is posted."""
 
 import json
 import os
@@ -9,19 +9,19 @@ import time
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parent.parent / "skills" / "learn-from-pr"
+SKILL = Path(__file__).resolve().parent.parent / "skills" / "capture-lessons"
 GH = """#!/usr/bin/env bash
 case "$*" in
   "pr view --json number --jq .number") echo 77 ;;
   "pr view 5 "*) printf 'OPEN\\tmain\\tfeature\\n' ;;
-  "pr view 6 "*) printf 'MERGED\\tmain\\tlearn/pr-1\\n' ;;
+  "pr view 6 "*) printf 'MERGED\\tmain\\tlessons/pr-1\\n' ;;
   "pr view "*) printf 'MERGED\\tmain\\tfeature\\n' ;;
   "pr list "*) echo 3 ;;
   *) exit 1 ;;
 esac
 """
 CLAUDE = """#!/usr/bin/env bash
-{ echo "MODE=$LEARN_FROM_PR"; echo "PWD=$PWD"; printf '%s\\n' "$@"; } > "$RECORD"
+{ echo "MODE=$CAPTURE_LESSONS"; echo "PWD=$PWD"; printf '%s\\n' "$@"; } > "$RECORD"
 """
 
 
@@ -46,7 +46,7 @@ class Hook(unittest.TestCase):
             "TMPDIR": str(self.tmp),
         }
         for key in list(self.env):
-            if key.startswith("LEARN_FROM_PR"):
+            if key.startswith("CAPTURE_LESSONS"):
                 del self.env[key]
 
     def project(self):
@@ -54,7 +54,7 @@ class Hook(unittest.TestCase):
         origin, repo = self.tmp / "origin.git", self.tmp / "project"
         git(self.tmp, "init", "-q", "--bare", "-b", "main", str(origin))
         git(self.tmp, "init", "-q", "-b", "main", str(repo))
-        target = repo / ".claude" / "skills" / "learn-from-pr"
+        target = repo / ".claude" / "skills" / "capture-lessons"
         target.mkdir(parents=True)
         (target / "SKILL.md").write_text((SKILL / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
         git(repo, "add", "-A")
@@ -86,29 +86,33 @@ class Hook(unittest.TestCase):
         )
 
     def test_ask_is_the_default_and_off_is_silent(self):
-        self.assertIn("run the learn-from-pr skill once", self.hook("gh pr merge 12 --squash"))
-        self.assertEqual(self.hook("gh pr merge 12", LEARN_FROM_PR="off"), "")
+        self.assertIn("run the capture-lessons skill once", self.hook("gh pr merge 12 --squash"))
+        self.assertEqual(self.hook("gh pr merge 12", CAPTURE_LESSONS="off"), "")
 
     def test_force_starts_the_worker_on_the_right_pull_request(self):
         repo = self.project()
-        self.assertIn("running on PR 12 ", self.hook("gh pr merge 12 --squash", repo, LEARN_FROM_PR="force"))
+        self.assertIn("running on PR 12 ", self.hook("gh pr merge 12 --squash", repo, CAPTURE_LESSONS="force"))
         for _ in range(100):
             if self.record.exists() and self.record.read_text().count("\n") > 5:
                 break
             time.sleep(0.1)
-        self.assertIn("/learn-from-pr 12 --here", self.record.read_text())
+        self.assertIn("/capture-lessons 12 --here", self.record.read_text())
         link = "gh pr merge https://github.com/a/b/pull/34"
-        self.assertIn("running on PR 34 ", self.hook(link, LEARN_FROM_PR="force"))
-        self.assertIn("running on PR 77 ", self.hook("gh pr merge --squash", LEARN_FROM_PR="force"))
+        self.assertIn("running on PR 34 ", self.hook(link, CAPTURE_LESSONS="force"))
+        self.assertIn("running on PR 77 ", self.hook("gh pr merge --squash", CAPTURE_LESSONS="force"))
 
     def test_the_worker_may_do_little_and_cleans_up(self):
         repo = self.project()
-        run = self.worker("12", cwd=repo, LEARN_FROM_PR_CHECK="npm test")
+        run = self.worker("12", cwd=repo, CAPTURE_LESSONS_CHECK="npm test")
         self.assertEqual(run.returncode, 0, run.stderr)
         said = self.record.read_text()
         self.assertIn("MODE=off", said)
         self.assertNotIn(f"PWD={repo}\n", said)
-        for allowed in ("Bash(npm test)", "Bash(git push origin learn/pr-12)", "Bash(gh pr comment 12 --body-file *)"):
+        for allowed in (
+            "Bash(npm test)",
+            "Bash(git push origin lessons/pr-12)",
+            "Bash(gh pr comment 12 --body-file *)",
+        ):
             self.assertIn(allowed + "\n", said)
         self.assertNotIn("merge *", said)
         trees = subprocess.run(["git", "worktree", "list"], cwd=repo, capture_output=True, text=True).stdout
@@ -130,7 +134,7 @@ class Hook(unittest.TestCase):
         blocks = re.findall(r"```json\n(.*?)```", (SKILL / "hook-guide.md").read_text(encoding="utf-8"), re.S)
         hook = json.loads(blocks[0])["hooks"]["PostToolUse"][0]["hooks"][0]
         self.assertEqual(hook["if"], "Bash(gh pr merge *)")
-        self.assertIn("/.claude/skills/learn-from-pr/hook.sh", hook["command"])
+        self.assertIn("/.claude/skills/capture-lessons/hook.sh", hook["command"])
 
 
 if __name__ == "__main__":

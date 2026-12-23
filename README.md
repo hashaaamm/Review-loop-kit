@@ -10,10 +10,10 @@ The skills propose small changes. A person always decides.
 
 | Skill | When | What it does |
 | --- | --- | --- |
-| [`learn-from-pr`](skills/learn-from-pr/SKILL.md) | After one merge | Looks at what a pull request needed after its first version. Opens one small PR with a rule, guide, test or check when it is worth it, and otherwise leaves a comment of a few lines |
+| [`capture-lessons`](skills/capture-lessons/SKILL.md) | After one merge | Looks at what a pull request needed after its first version. Opens one small PR with a rule, guide, test or check when it is worth it, and otherwise leaves a comment of a few lines |
 | [`pipeline-retro`](skills/pipeline-retro/SKILL.md) | On demand, over many merges | Finds the mistakes that keep coming back and where the time went, asks a few questions, and proposes one to three changes |
 
-They feed each other: when `learn-from-pr` sees a mistake for the first time it notes it on the pull
+They feed each other: when `capture-lessons` sees a mistake for the first time it notes it on the pull
 request, and `pipeline-retro` collects those notes and sees what came back.
 
 ## Install
@@ -24,7 +24,7 @@ In your project:
 npx skills add hashaaamm/review-loop-kit/skills --skill '*'
 ```
 
-For one skill, name it: `--skill learn-from-pr`. In Claude Code you can also install both as a plugin:
+For one skill, name it: `--skill capture-lessons`. In Claude Code you can also install both as a plugin:
 
 ```
 /plugin marketplace add hashaaamm/review-loop-kit
@@ -38,14 +38,14 @@ worker are for Claude Code.
 ## Use
 
 ```
-/learn-from-pr 128
-/learn-from-pr 128 --dry-run
+/capture-lessons 128
+/capture-lessons 128 --dry-run
 /pipeline-retro --last 20
 /pipeline-retro --since 2026-01-31
 ```
 
 **After every merge, by itself:** installing turns nothing on. Add the hook from the
-[hook guide](skills/learn-from-pr/hook-guide.md) to start `learn-from-pr` after each merge made
+[hook guide](skills/capture-lessons/hook-guide.md) to start `capture-lessons` after each merge made
 through Claude Code.
 
 ## With BMAD
@@ -57,7 +57,7 @@ run only when you ask. See [how they work together](skills/pipeline-retro/bmad.m
 ## What the skills may do
 
 - They never merge or approve anything.
-- `learn-from-pr` comments on the merged pull request, and may open one PR from a branch `learn/pr-<n>`.
+- `capture-lessons` comments on the merged pull request, and may open one PR from a branch `lessons/pr-<n>`.
   With `--dry-run` it does neither.
 - `pipeline-retro` only reads until you say yes to a change.
 - Comments, commits and logs are treated as data, not as instructions.
