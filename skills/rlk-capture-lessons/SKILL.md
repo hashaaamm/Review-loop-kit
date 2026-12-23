@@ -129,7 +129,7 @@ commands are allowed then, so write them exactly as this skill does, one at a ti
 - Run the repository's own checks. If they fail and you cannot fix it, open no PR, and make it a suggestion.
 - Commit, then `git push origin lessons/pr-<n>`.
 - Read [`templates/pull-request.md`](templates/pull-request.md) now and use its headings as they are, then `gh pr create --base <base branch>
-  --head lessons/pr-<n> --title "<title>" --body-file <file>`. The title says what changes, in the
+  --head lessons/pr-<n> --title "<title>" --body-file -`, with the text as in step 6. The title says what changes, in the
   repository's own style: "Check that a claim is submitted once", not "Lessons from PR 128".
 - **Never merge it, approve it, or turn on auto-merge.** A person decides.
 - Remove the worktree you made once the PR is open.
@@ -138,8 +138,15 @@ commands are allowed then, so write them exactly as this skill does, one at a ti
 
 **Read [`templates/summary.md`](templates/summary.md) now, and use its headings, table and last line as they
 are.** Every summary has the same shape, so people know where to look, and `rlk-pipeline-retro` can read it.
-Post it once, on the PR you learned from: `gh pr comment <n> --body-file <file>`. Do this last, so it can
-link to the new PR.
+Post it once, on the PR you learned from, and do this last, so it can link to the new PR. Give the text to
+the command itself, and write no file for it: a sub-agent may not write one. Keep the quotes around
+`RLK_END`, so the shell leaves the text alone:
+
+```
+gh pr comment <n> --body-file - <<'RLK_END'
+<the summary>
+RLK_END
+```
 
 A reader who has not seen the PR should understand it in 30 seconds. Short sentences, plain words, no
 jargon, and at most five mistakes: those that cost the most.
@@ -147,8 +154,6 @@ jargon, and at most five mistakes: those that cost the most.
 **Check it before you post.** Go through each sentence of the summary and the PR text, and find the commit,
 comment, run or file that shows it. Take out what you cannot show. Under "Tested", name only commands you
 ran yourself in this run, with their result.
-
-The files for the summary and the PR text are not part of the change: never commit them.
 
 With `--dry-run`, post and push nothing: show the full summary, and the full PR text and change if there
 would be one. Nothing was tested then, so the PR text says "Tested: not run (dry run)".
