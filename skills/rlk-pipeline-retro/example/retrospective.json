@@ -336,7 +336,8 @@
    "waiting": 0.52,
    "working": 0.37,
    "approved": 0.11
-  }
+  },
+  "with_findings": 0.708
  },
  "pull_requests": [
   {
@@ -576,7 +577,8 @@
     "waiting": 0.38,
     "working": 0.51,
     "approved": 0.11
-   }
+   },
+   "with_findings": 0.842
   }
  },
  "epic": {

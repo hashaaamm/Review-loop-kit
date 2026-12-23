@@ -365,6 +365,9 @@ def main(argv: list) -> int:
         print("\n".join(f"FIX  {p}" for p in problems), file=sys.stderr)
         return 1
     retro = clean(retro)
+    if retro.get("pull_requests"):
+        hit = {n for finding in retro["findings"] if len(finding["prs"]) > 1 for n in finding["prs"]}
+        retro["numbers"]["with_findings"] = round(len(hit) / len(retro["pull_requests"]), 3)
     pages = {
         "retrospective.json": json.dumps(retro, indent=1, ensure_ascii=False) + "\n",
         "retrospective.md": as_markdown(retro),
