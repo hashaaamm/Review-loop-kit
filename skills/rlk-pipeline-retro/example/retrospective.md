@@ -36,6 +36,12 @@ Claims for customers, judged by its own criteria. The team agreed to ship withou
 
 ## What keeps coming back
 
+### F5. A customer could see another customer's file
+
+- In 1 of 24 pull requests. Found in Release, started in Check.
+- Seen: [#103](https://example.com/claims/pull/103#c9) fixed the next day, no sign that it was used
+- Likely cause (high confidence): Uploads are served by link, and no check covers who may open one.
+
 ### F1. A second click does the work twice
 
 - In 6 of 24 pull requests. Found in Review, started in Criteria.
@@ -65,12 +71,6 @@ Claims for customers, judged by its own criteria. The team agreed to ship withou
 - In 3 of 24 pull requests. Found in Review, started in Check.
 - Seen: [#103](https://example.com/claims/pull/103#c4) upload fails without a message; [#114](https://example.com/claims/pull/114#c6) payout stops halfway on a 503
 - Likely cause (medium confidence): The test setup has no simple way to make a service fail, so nobody writes these tests.
-
-### F5. A customer could see another customer's file
-
-- In 1 of 24 pull requests. Found in Release, started in Check.
-- Seen: [#103](https://example.com/claims/pull/103#c9) fixed the next day, no sign that it was used
-- Likely cause (high confidence): Uploads are served by link, and no check covers who may open one.
 
 ## Questions for the team
 

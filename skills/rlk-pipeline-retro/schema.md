@@ -10,9 +10,9 @@ sentences: it is read out in a meeting. See [`example/retrospective.json`](examp
 | `scope`, `date` | "Pull requests merged from 1 to 31 March 2026"; the date as `2026-03-31` |
 | `in_short` | Two or three sentences: what came back most, where it started, what to do first |
 | `went_well` | A list of `title` and `evidence` |
-| `findings` | See below; most important first |
+| `findings` | See below. `render.py` puts serious ones first, then those in the most pull requests |
 | `questions` | Optional, for the team. At most five: `question`, and optionally `about` (a few words of context) and `answer` |
-| `actions` | See below; at most three |
+| `actions` | See below; at most three. `render.py` sorts them by priority |
 | `previous_actions` | Optional. For each action from last time: `title`, `result`, `before`, `after`, `note` |
 | `missing` | Optional. What you could not read or measure, one sentence each |
 | `other_ideas` | Optional. Changes that did not make the three: `title`, `target`, `why` |

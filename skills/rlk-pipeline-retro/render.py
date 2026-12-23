@@ -39,7 +39,7 @@ KINDS = (
 )
 HOW = ("add", "tighten", "move", "delete")
 VERDICTS = ("accepted", "accepted with open items", "rejected")
-CONFIDENCE = ("high", "medium", "low")
+LEVELS = ("high", "medium", "low")
 DEBTS = ("technical", "cognitive", "intent", "verification")
 APPROVAL = ("proposed", "approved", "later", "declined")
 RESULTS = ("helped", "no effect", "too early", "not done")
@@ -107,7 +107,7 @@ def finding_problems(finding: object, known: set) -> list:
     problems = fields(where, finding, FINDING)
     if problems:
         return problems
-    for key, allowed in (("found_in", STAGES), ("started_in", STAGES), ("confidence", CONFIDENCE), ("debt", DEBTS)):
+    for key, allowed in (("found_in", STAGES), ("started_in", STAGES), ("confidence", LEVELS), ("debt", DEBTS)):
         problems += one_of(where, finding, key, allowed)
     if not known:
         if finding.get("prs"):
@@ -129,7 +129,7 @@ def action_problems(action: object, findings: set) -> list:
         return problems
     problems += one_of(where, action, "kind", KINDS)
     problems += one_of(where, action, "how", HOW)
-    problems += one_of(where, action, "priority", ("high", "medium", "low"))
+    problems += one_of(where, action, "priority", LEVELS)
     problems += one_of(where, action, "approval", APPROVAL)
     unknown = set(action["findings"]) - findings
     if unknown or not action["findings"]:
@@ -221,6 +221,13 @@ def clean(value: object) -> object:
     if isinstance(value, list):
         return [clean(v) for v in value]
     return {k: clean(v) for k, v in value.items()} if isinstance(value, dict) else value
+
+
+def in_order(retro: dict) -> dict:
+    """Serious findings first, then those in the most pull requests; actions by priority."""
+    retro["findings"].sort(key=lambda f: (not f.get("serious"), -len(f.get("prs", []))))
+    retro["actions"].sort(key=lambda a: LEVELS.index(a["priority"]))
+    return retro
 
 
 def one_line(text: object) -> str:
@@ -364,7 +371,7 @@ def main(argv: list) -> int:
     if problems:
         print("\n".join(f"FIX  {p}" for p in problems), file=sys.stderr)
         return 1
-    retro = clean(retro)
+    retro = in_order(clean(retro))
     if retro.get("pull_requests"):
         hit = {n for finding in retro["findings"] if len(finding["prs"]) > 1 for n in finding["prs"]}
         retro["numbers"]["with_findings"] = round(len(hit) / len(retro["pull_requests"]), 3)

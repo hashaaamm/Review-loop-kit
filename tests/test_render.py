@@ -23,6 +23,7 @@ class Render(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
         self.retro = copy.deepcopy(EXAMPLE)
+        self.retro["findings"].sort(key=lambda f: f["id"])  # F1 first, whatever the example shows first
 
     def run_main(self, *more, evidence=None):
         (self.folder / "retrospective.json").write_text(json.dumps(self.retro), encoding="utf-8")
@@ -59,6 +60,16 @@ class Render(unittest.TestCase):
         result = json.loads(self.written("retrospective.json"))
         self.assertEqual(result["numbers"], evidence["numbers"])
         self.assertEqual(result["previous"]["numbers"], {"merged": 9})
+
+    def test_the_order_is_by_weight(self):
+        self.retro["findings"].reverse()
+        self.retro["actions"].reverse()
+        self.assertEqual(self.run_main()[0], 0)
+        result = json.loads(self.written("retrospective.json"))
+        self.assertTrue(result["findings"][0]["serious"])
+        counts = [len(f["prs"]) for f in result["findings"][1:]]
+        self.assertEqual(counts, sorted(counts, reverse=True))
+        self.assertEqual([a["priority"] for a in result["actions"]], ["high", "high", "medium"])
 
     def test_a_finding_needs_proof_from_the_scope(self):
         first, second = self.retro["findings"][:2]

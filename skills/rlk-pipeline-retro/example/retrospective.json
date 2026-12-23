@@ -49,6 +49,27 @@
  ],
  "findings": [
   {
+   "id": "F5",
+   "title": "A customer could see another customer's file",
+   "category": "Security",
+   "found_in": "Release",
+   "started_in": "Check",
+   "serious": true,
+   "debt": "verification",
+   "prs": [
+    103
+   ],
+   "evidence": [
+    {
+     "pr": 103,
+     "url": "https://example.com/claims/pull/103#c9",
+     "note": "fixed the next day, no sign that it was used"
+    }
+   ],
+   "cause": "Uploads are served by link, and no check covers who may open one.",
+   "confidence": "high"
+  },
+  {
    "id": "F1",
    "title": "A second click does the work twice",
    "category": "Edge cases",
@@ -202,27 +223,6 @@
    ],
    "cause": "The test setup has no simple way to make a service fail, so nobody writes these tests.",
    "confidence": "medium"
-  },
-  {
-   "id": "F5",
-   "title": "A customer could see another customer's file",
-   "category": "Security",
-   "found_in": "Release",
-   "started_in": "Check",
-   "serious": true,
-   "debt": "verification",
-   "prs": [
-    103
-   ],
-   "evidence": [
-    {
-     "pr": 103,
-     "url": "https://example.com/claims/pull/103#c9",
-     "note": "fixed the next day, no sign that it was used"
-    }
-   ],
-   "cause": "Uploads are served by link, and no check covers who may open one.",
-   "confidence": "high"
   }
  ],
  "questions": [

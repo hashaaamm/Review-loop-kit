@@ -422,8 +422,8 @@ footer ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
   }
 
   /* 3. Findings */
-  var found = section("findings", "What keeps coming back", "One square is one pull request, in the order they were merged. Filled squares had this mistake. Click a finding to fold it away.");
-  var FOUND = R.findings.slice().sort(function (a, b) { return b.prs.length - a.prs.length; });
+  var found = section("findings", "What keeps coming back", "One square is one pull request, in the order they were merged. Filled squares had this mistake. Serious ones come first, then those in the most pull requests.");
+  var FOUND = R.findings;
   var cards = {}, picks = {};
   function filter(stage) {
     FOUND.forEach(function (f) { cards[f.id].hidden = stage !== "All" && f.started_in !== stage; });
