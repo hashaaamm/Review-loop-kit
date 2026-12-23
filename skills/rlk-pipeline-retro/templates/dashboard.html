@@ -422,7 +422,7 @@ footer ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
   }
 
   /* 3. Findings */
-  var found = section("findings", "What keeps coming back", "One square is one pull request, in the order they were merged. Filled squares had this mistake. Serious ones come first, then those in the most pull requests.");
+  var found = section("findings", "What keeps coming back", "One square is one pull request, in the order they were merged. Filled squares had this mistake. Serious ones come first, then those in the most pull requests. Open one for the proof.");
   var FOUND = R.findings;
   var cards = {}, picks = {};
   function filter(stage) {
@@ -436,7 +436,7 @@ footer ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
     })));
   FOUND.forEach(function (f) {
     var titles = f.prs.map(function (n) { return "#" + n; }).join(", ");
-    found.append(cards[f.id] = el("details", { class: "finding", id: f.id, open: true },
+    found.append(cards[f.id] = el("details", { class: "finding", id: f.id },
       el("summary", {},
         el("div", {}, el("h3", {}, f.title), el("div", { class: "sub" },
           f.serious && el("span", { class: "mark bad" }, "serious"), f.seen_before && el("span", { class: "mark you" }, "also last time"),
