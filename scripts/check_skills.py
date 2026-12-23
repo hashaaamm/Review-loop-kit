@@ -6,6 +6,7 @@ Usage:  python3 -I scripts/check_skills.py
    fails. `name` is the folder's name, and `description` is there and not over 1024 characters.
 2. Links between files in this repository point at something.
 3. The plugin manifests carry the same version.
+4. Files that two skills share, so that each works alone, are the same.
 
 Standard library only. Exit status: 0 when everything passes, 1 otherwise.
 """
@@ -18,6 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SHARED = ("chats.py",)
 SPECIAL_START = tuple("!&*|>%@`{[,?-#")
 
 
@@ -63,6 +65,10 @@ def main() -> int:
     manifests = [ROOT / d / "plugin.json" for d in (".claude-plugin", ".cursor-plugin")]
     if len({json.loads(m.read_text(encoding="utf-8"))["version"] for m in manifests}) != 1:
         problems.append("the plugin manifests carry different versions")
+    for name in SHARED:
+        copies = sorted((ROOT / "skills").glob(f"*/{name}"))
+        if len({copy.read_bytes() for copy in copies}) != 1:
+            problems.append(f"the copies of {name} are not the same")
     if not skills:
         problems.append("no skills found")
     print("\n".join(f"FAIL {p}" for p in problems) or f"ok   {len(skills)} skills, their links and the manifests")

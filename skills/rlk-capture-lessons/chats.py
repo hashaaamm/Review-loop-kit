@@ -1,14 +1,18 @@
-"""Prints what went wrong in the Claude Code chats that built one pull request.
+"""Prints what went wrong in the Claude Code chats behind one piece of work.
 
 Usage:  python3 -I chats.py <PR number>
+        python3 -I chats.py --branch NAME
+        python3 -I chats.py --since YYYY-MM-DD [--until YYYY-MM-DD]
 
-Finds the chats on this machine that worked on the pull request's branch, and prints two things as
-Markdown: what the person had to say (with what the agent said just before), and the tool calls that
-failed or were refused. Everything else in a chat is left out.
+Finds the chats on this machine that worked on it, in this project, and prints two things as Markdown:
+what the person had to say (with what the agent said just before), and the tool calls that failed or
+were refused. Everything else in a chat is left out.
 
 Chats are private. The output is for finding causes, never for quoting in a comment or pull request.
-Set CAPTURE_LESSONS_CHATS=off to read none. It sends nothing anywhere and changes nothing; `gh` is
-only asked for the names of the branches.
+Set CAPTURE_LESSONS_CHATS=off to read none. It sends nothing anywhere and changes nothing; for a
+pull request, `gh` is asked for the names of its branches.
+
+The skills rlk-capture-lessons and rlk-pipeline-retro each hold the same copy, so each works alone.
 
 Standard library only. Exit status: 0 when done (also when there are no chats), 1 when the pull
 request or the repository could not be read, 2 when the arguments are wrong.
@@ -16,12 +20,14 @@ request or the repository could not be read, 2 when the arguments are wrong.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
 import subprocess
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 SECRET = re.compile(
@@ -79,14 +85,9 @@ def chat_files(projects: Path, folders: list) -> list:
     return sorted(found, key=lambda f: f.stat().st_mtime)
 
 
-def rows_for(file: Path, branch: str, base: str, folders: list) -> list:
-    """The rows written on the branch, and those that led up to it.
-
-    Many chats start on the base branch and make the branch only when it is time to commit: all of that
-    counts. A chat can also go from one branch to the next: then only the last request before the
-    switch does, because the rest was about the other branch.
-    """
-    rows, lead_up, from_base = [], [], True
+def read_rows(file: Path, folders: list) -> list:
+    """What was said and done in one chat, in this repository."""
+    rows = []
     with file.open(encoding="utf-8", errors="replace") as lines:
         for line in lines:
             try:
@@ -96,18 +97,30 @@ def rows_for(file: Path, branch: str, base: str, folders: list) -> list:
             if not isinstance(row, dict) or row.get("type") not in ("user", "assistant") or row.get("isSidechain"):
                 continue
             cwd = row.get("cwd") or ""
-            if not any(cwd == f or cwd.startswith(f + os.sep) for f in folders):
-                continue
-            on = row.get("gitBranch")
-            if on == branch:
-                rows += [*lead_up, row]
-                lead_up, from_base = [], False
-                continue
-            on_base = on in (base, "HEAD") and not rows
-            if person_said(row) and not (on_base and from_base):
-                lead_up = []
-            from_base = on_base
-            lead_up.append(row)
+            if any(cwd == f or cwd.startswith(f + os.sep) for f in folders):
+                rows.append(row)
+    return rows
+
+
+def rows_for(file: Path, branch: str, base: str, folders: list) -> list:
+    """The rows written on the branch, and those that led up to it.
+
+    Many chats start on the base branch and make the branch only when it is time to commit: all of that
+    counts. A chat can also go from one branch to the next: then only the last request before the
+    switch does, because the rest was about the other branch.
+    """
+    rows, lead_up, from_base = [], [], True
+    for row in read_rows(file, folders):
+        on = row.get("gitBranch")
+        if on == branch:
+            rows += [*lead_up, row]
+            lead_up, from_base = [], False
+            continue
+        on_base = on in (base, "HEAD") and not rows
+        if person_said(row) and not (on_base and from_base):
+            lead_up = []
+        from_base = on_base
+        lead_up.append(row)
     return rows
 
 
@@ -167,27 +180,63 @@ def fitting_report(branch: str, chats: list) -> str:
     return text[:OUTPUT_LIMIT].rsplit("\n", 1)[0] + "\n\nCut off here: the chats were longer. Say so.\n"
 
 
+def rows_between(file: Path, since: str, until: str, folders: list) -> list:
+    """The rows of one chat in this repository, from one day up to and including another."""
+    return [r for r in read_rows(file, folders) if since <= str(r.get("timestamp", ""))[:10] <= until]
+
+
+def day(text: str) -> str:
+    return date.fromisoformat(text).isoformat()
+
+
+def options(argv: list) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Print what went wrong in the chats of one piece of work.")
+    parser.add_argument("pr", nargs="?", metavar="PR", help="the number of a pull request")
+    parser.add_argument("--branch", help="the chats that worked on this branch; needs no GitHub")
+    parser.add_argument("--since", type=day, metavar="YYYY-MM-DD", help="all chats in this project from this day")
+    parser.add_argument("--until", type=day, metavar="YYYY-MM-DD", help="with --since: up to and including this day")
+    args = parser.parse_args(argv)
+    if sum(x is not None for x in (args.pr, args.branch, args.since)) != 1 or (args.until and not args.since):
+        parser.error("give one of: a pull request, --branch, or --since (with --until if you like)")
+    if args.pr is not None and not re.fullmatch(r"[0-9]+", args.pr):
+        parser.error("the pull request must be a number")
+    return args
+
+
+def base_branch() -> str:
+    try:
+        return ask("git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD").split("/", 1)[-1]
+    except OSError:
+        return "main"
+
+
 def main(argv: list) -> int:
-    if len(argv) != 1 or not re.fullmatch(r"[0-9]+", argv[0]):
-        print("usage: python3 -I chats.py <PR number>", file=sys.stderr)
-        return 2
+    args = options(argv)
     if os.environ.get("CAPTURE_LESSONS_CHATS") == "off":
         print("Chats were not read: CAPTURE_LESSONS_CHATS is off.")
         return 0
     projects = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
     try:
-        pr = json.loads(ask("gh", "pr", "view", argv[0], "--json", "headRefName,baseRefName"))
         folders = repository_folders()
         files = chat_files(projects, folders)
-        found = [rows_for(f, pr["headRefName"], pr["baseRefName"], folders) for f in files]
+        if args.since:
+            until = args.until or "9999-12-31"
+            work = f"{args.since} to {args.until or 'now'}"
+            found = [rows_between(f, args.since, until, folders) for f in files]
+        else:
+            work, base = args.branch, None
+            if args.pr:
+                pr = json.loads(ask("gh", "pr", "view", args.pr, "--json", "headRefName,baseRefName"))
+                work, base = pr["headRefName"], pr["baseRefName"]
+            found = [rows_for(f, work, base or base_branch(), folders) for f in files]
     except (OSError, subprocess.TimeoutExpired) as error:
         print(f"chats: {error}", file=sys.stderr)
         return 1
     chats = [read_chat(rows) for rows in found if rows]
     if not chats:
-        print(f"No chats on this machine worked on `{pr['headRefName']}`.")
+        print(f"No chats on this machine worked on `{work}`.")
         return 0
-    print(fitting_report(pr["headRefName"], chats), end="")
+    print(fitting_report(work, chats), end="")
     return 0
 
 

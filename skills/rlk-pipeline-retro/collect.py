@@ -1,10 +1,11 @@
 """Collects what merged pull requests needed after their first version, for a retrospective.
 
-Usage:  python3 -I collect.py [--last N | --since YYYY-MM-DD | --pr N [N ...]] [-R owner/repo] [-o FILE]
+Usage:  python3 -I collect.py [--last N | --since YYYY-MM-DD [--until YYYY-MM-DD] | --pr N [N ...]]
+                             [--milestone NAME] [--label NAME] [-R owner/repo] [-o FOLDER]
 
-Reads GitHub through `gh` and changes nothing there. Writes one Markdown file, by default in the
-temporary folder, and prints its path. The people behind the pull requests are left out: a
-retrospective is about the work.
+Reads GitHub through `gh` and changes nothing there. Writes two files in one folder, by default a new
+temporary one, and prints its path: `evidence.md` to read, and `evidence.json` with the numbers, which
+render.py uses. The people behind the pull requests are left out: a retrospective is about the work.
 
 Standard library only. Exit status: 0 when the file was written, 1 when GitHub could not be read,
 2 when the arguments are wrong.
@@ -21,7 +22,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from statistics import median
+from statistics import mean, median
 
 MARKER = "<!-- rlk-capture-lessons -->"
 OWN_BRANCHES = ("lessons/", "retro/")
@@ -32,6 +33,7 @@ SECRET = re.compile(
     r"|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}"
 )
 FOLLOW_UP_DAYS = 30
+DEFAULT_LAST = 20
 LIST_LIMIT = 100
 AT_ONCE = 5  # requests to GitHub side by side; more risks its rate limit
 VIEW_FIELDS = (
@@ -87,6 +89,12 @@ def span(hours: float | None) -> str:
     return f"{hours:.0f} h" if hours < 48 else f"{hours / 24:.0f} days"
 
 
+def capture_summary(body: str) -> list:
+    """What an rlk-capture-lessons comment found: the rows of its table and its suggestions."""
+    rows = [plain(line, 400) for line in body.splitlines() if re.match(r"\s*(\||-\s)", line)]
+    return [row for row in rows if not re.match(r"\|\s*(-{3}|What went wrong)", row)]
+
+
 def summarise(pr: dict, line_comments: list, failed_runs: list) -> dict:
     """What one pull request went through between opening and merging."""
     opened, merged = when(pr["createdAt"]), when(pr["mergedAt"])
@@ -99,6 +107,8 @@ def summarise(pr: dict, line_comments: list, failed_runs: list) -> dict:
     first_reads = [when(r["submittedAt"]) for r in reviews]
     first_reads += [when(c["created_at"]) for c in line_comments if by_other(c, "user")]
     first_read = min((t for t in first_reads if t >= opened), default=None)
+    approvals = [when(r["submittedAt"]) for r in reviews if r["state"] == "APPROVED"]
+    approvals = [t for t in approvals if opened <= t <= merged]
     later = [c for c in pr["commits"] if when(c["committedDate"]) > opened]
     remarks = [
         {
@@ -115,9 +125,10 @@ def summarise(pr: dict, line_comments: list, failed_runs: list) -> dict:
         for r in reviews
         if plain(r.get("body", ""))
     ]
-    seen = []
+    seen, lessons = [], []
     for comment in pr["comments"]:
         if MARKER in comment.get("body", ""):
+            lessons += capture_summary(comment["body"])
             seen += [plain(m) for m in re.findall(r"^Seen once:(.*)$", comment["body"], re.M)]
     return {
         "number": pr["number"],
@@ -127,6 +138,8 @@ def summarise(pr: dict, line_comments: list, failed_runs: list) -> dict:
         "size": pr["additions"] + pr["deletions"],
         "open_hours": (merged - opened).total_seconds() / 3600,
         "wait_hours": (first_read - opened).total_seconds() / 3600 if first_read else None,
+        "approval_hours": (min(approvals) - opened).total_seconds() / 3600 if approvals else None,
+        "after_approval_hours": (merged - max(approvals)).total_seconds() / 3600 if approvals else None,
         "rounds": sum(r["state"] == "CHANGES_REQUESTED" for r in reviews),
         "later_commits": [plain(c["messageHeadline"], 120) for c in later],
         "failed": [
@@ -136,6 +149,7 @@ def summarise(pr: dict, line_comments: list, failed_runs: list) -> dict:
         ],
         "remarks": remarks,
         "seen": seen,
+        "lessons": lessons,
         "files": {f["path"] for f in pr["files"] if not NOISY_FILES.search(f["path"])},
     }
 
@@ -151,6 +165,59 @@ def follow_ups(prs: list) -> list:
             if timedelta(0) < gap <= timedelta(days=FOLLOW_UP_DAYS) and fix["files"] & earlier["files"]:
                 pairs.append((fix, earlier))
     return pairs
+
+
+def share(some: float, whole: float) -> float:
+    return round(some / whole, 3) if whole else 0.0
+
+
+def numbers(prs: list) -> dict:
+    """The measures of all pull requests together. Rates, so that retros of different sizes compare."""
+
+    def middle(key: str) -> float | None:
+        known = [p[key] for p in prs if p[key] is not None]
+        return round(median(known), 2) if known else None
+
+    reviewed = [p for p in prs if p["wait_hours"] is not None and p["wait_hours"] <= p["open_hours"]]
+    waiting = sum(p["wait_hours"] for p in reviewed)
+    approved = sum(min(p["after_approval_hours"] or 0, p["open_hours"] - p["wait_hours"]) for p in reviewed)
+    whole = sum(p["open_hours"] for p in reviewed)
+    return {
+        "merged": len(prs),
+        "size": middle("size"),
+        "open_hours": middle("open_hours"),
+        "wait_hours": middle("wait_hours"),
+        "approval_hours": middle("approval_hours"),
+        "rounds_per_pr": round(mean(p["rounds"] for p in prs), 2),
+        "comments_by_people_per_pr": round(mean(sum(not r["bot"] for r in p["remarks"]) for p in prs), 2),
+        "with_later_commits": share(sum(bool(p["later_commits"]) for p in prs), len(prs)),
+        "with_failed_checks": share(sum(bool(p["failed"]) for p in prs), len(prs)),
+        "time": {
+            "of": len(reviewed),
+            "waiting": share(waiting, whole),
+            "working": share(max(whole - waiting - approved, 0), whole),
+            "approved": share(approved, whole),
+        }
+        if whole
+        else None,
+    }
+
+
+def as_data(repo: str, prs: list, notes: list) -> dict:
+    """What render.py needs: the numbers, and one small row for each pull request, oldest first."""
+    rows = [
+        {
+            "number": p["number"],
+            "title": p["title"],
+            "url": p["url"],
+            "merged": p["merged"].date().isoformat(),
+            "size": p["size"],
+            "open_hours": round(p["open_hours"], 2),
+            "rounds": p["rounds"],
+        }
+        for p in reversed(prs)
+    ]
+    return {"repository": repo, "numbers": numbers(prs), "pull_requests": rows, "notes": notes}
 
 
 def report(repo: str, prs: list, notes: list) -> str:
@@ -190,6 +257,9 @@ def report(repo: str, prs: list, notes: list) -> str:
     seen = [(p, s) for p in prs for s in p["seen"]]
     lines += ["", "## Seen once, noted by rlk-capture-lessons", ""]
     lines += [f'- "{s}" ([{p["number"]}]({p["url"]}))' for p, s in seen] or ["None."]
+    learned = [(p, row) for p in prs for row in p["lessons"]]
+    lines += ["", "## Summaries by rlk-capture-lessons", ""]
+    lines += [f"- [{p['number']}]({p['url']}) {row}" for p, row in learned] or ["None."]
     lines += ["", "## What each pull request needed"]
     quiet = []
     for p in prs:
@@ -208,17 +278,29 @@ def report(repo: str, prs: list, notes: list) -> str:
     return "\n".join(lines) + "\n"
 
 
+def search_for(args: argparse.Namespace) -> str:
+    """The choice as a GitHub search."""
+    words = ["sort:updated-desc"]
+    if args.since or args.until:
+        words.append(f"merged:{args.since or '*'}..{args.until or '*'}")
+    for key in ("milestone", "label"):
+        name = getattr(args, key)
+        if name:
+            words.append(f'{key}:"{name}"')
+    return " ".join(words)
+
+
 def pick_numbers(args: argparse.Namespace, repo: str, notes: list) -> list:
     if args.pr:
         return args.pr
-    search = "sort:updated-desc" + (f" merged:>={args.since}" if args.since else "")
-    listing = ("pr", "list", "-R", repo, "--state", "merged", "--search", search, "--limit", str(LIST_LIMIT))
+    listing = ("pr", "list", "-R", repo, "--state", "merged", "--search", search_for(args), "--limit", str(LIST_LIMIT))
     listed = json.loads(gh(*listing, "--json", "number,mergedAt,headRefName"))
-    if args.since and len(listed) == LIST_LIMIT:
-        notes.append(f"only {LIST_LIMIT} pull requests were read; choose a later date to see all of them")
+    everything = bool(args.since or args.until or args.milestone or args.label) and not args.last
+    if everything and len(listed) == LIST_LIMIT:
+        notes.append(f"only {LIST_LIMIT} pull requests were read; choose a smaller scope to see all of them")
     listed = [p for p in listed if not p["headRefName"].startswith(OWN_BRANCHES)]
     listed.sort(key=lambda p: p["mergedAt"], reverse=True)
-    return [p["number"] for p in (listed if args.since else listed[: args.last])]
+    return [p["number"] for p in (listed if everything else listed[: args.last or DEFAULT_LAST])]
 
 
 def read_one(repo: str, number: int) -> tuple:
@@ -237,7 +319,8 @@ def read_one(repo: str, number: int) -> tuple:
     return summarise(pr, comments, runs), note
 
 
-def collect(args: argparse.Namespace) -> str:
+def collect(args: argparse.Namespace) -> tuple:
+    """The evidence as Markdown to read, and as data for render.py."""
     repo = json.loads(gh("repo", "view", *([args.repo] if args.repo else []), "--json", "nameWithOwner"))
     repo = repo["nameWithOwner"]
     notes: list = []
@@ -249,7 +332,7 @@ def collect(args: argparse.Namespace) -> str:
     if not prs:
         raise GhError("no merged pull requests found for this choice")
     prs.sort(key=lambda p: p["merged"], reverse=True)
-    return report(repo, prs, notes)
+    return report(repo, prs, notes), as_data(repo, prs, notes)
 
 
 def positive(text: str) -> int:
@@ -259,25 +342,37 @@ def positive(text: str) -> int:
     return value
 
 
+def search_name(text: str) -> str:
+    if not text.strip() or '"' in text or "\n" in text:
+        raise argparse.ArgumentTypeError("must be a name without double quotes")
+    return text
+
+
 def main(argv: list) -> int:
     parser = argparse.ArgumentParser(description="Collect the evidence for a retrospective over merged pull requests.")
-    which = parser.add_mutually_exclusive_group()
-    which.add_argument("--last", type=positive, default=20, metavar="N", help="the last N merged (default 20)")
-    which.add_argument("--since", type=date.fromisoformat, metavar="YYYY-MM-DD", help="merged on or after this day")
-    which.add_argument("--pr", type=positive, nargs="+", metavar="N", help="these pull requests")
+    parser.add_argument("--last", type=positive, metavar="N", help=f"the last N merged (default {DEFAULT_LAST})")
+    parser.add_argument("--since", type=date.fromisoformat, metavar="YYYY-MM-DD", help="merged on or after this day")
+    parser.add_argument("--until", type=date.fromisoformat, metavar="YYYY-MM-DD", help="merged on or before this day")
+    parser.add_argument("--milestone", type=search_name, help="only this milestone, such as a sprint or a release")
+    parser.add_argument("--label", type=search_name, help="only this label, such as an epic")
+    parser.add_argument("--pr", type=positive, nargs="+", metavar="N", help="these pull requests, and nothing else")
     parser.add_argument("-R", "--repo", help="owner/repo (default: the repository of this folder)")
-    parser.add_argument("-o", "--output", type=Path, help="the file to write (default: a new temporary one)")
+    parser.add_argument("-o", "--output", type=Path, help="the folder to write in (default: a new temporary one)")
     args = parser.parse_args(argv)
     if args.repo and not re.fullmatch(r"[\w.-]+/[\w.-]+", args.repo):
         parser.error("--repo must look like owner/repo")
+    if args.pr and (args.last or args.since or args.until or args.milestone or args.label):
+        parser.error("--pr goes alone")
     try:
-        text = collect(args)
+        text, data = collect(args)
     except GhError as error:
         print(f"collect: {error}", file=sys.stderr)
         return 1
-    output = args.output or Path(tempfile.mkdtemp(prefix="rlk-pipeline-retro-")) / "evidence.md"
-    output.write_text(text, encoding="utf-8")
-    print(output)
+    folder = args.output or Path(tempfile.mkdtemp(prefix="rlk-pipeline-retro-"))
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "evidence.md").write_text(text, encoding="utf-8")
+    (folder / "evidence.json").write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(folder)
     return 0
 
 

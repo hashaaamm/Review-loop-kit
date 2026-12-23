@@ -128,9 +128,22 @@ class Chats(unittest.TestCase):
         self.assertNotIn("private", off.stdout)
         self.assertEqual(off.returncode, 0)
 
+    def test_a_branch_or_a_period_needs_no_github(self):
+        (self.tmp / "bin" / "gh").write_text("#!/bin/sh\nexit 1\n")
+        self.chat(
+            self.row("user", "in february", timestamp="2026-02-27T08:00:00Z", branch="main"),
+            self.row("user", "in march", timestamp="2026-03-31T23:00:00Z"),
+        )
+        self.assertIn("in march", self.run_script("--branch", "feature").stdout)
+        march = self.run_script("--since", "2026-03-01", "--until", "2026-03-31").stdout
+        self.assertIn("in march", march)
+        self.assertNotIn("in february", march)
+
     def test_wrong_arguments_and_unknown_pull_requests(self):
         self.assertEqual(self.run_script("12; ls").returncode, 2)
         self.assertEqual(self.run_script().returncode, 2)
+        self.assertEqual(self.run_script("12", "--branch", "x").returncode, 2)
+        self.assertEqual(self.run_script("--since", "soon").returncode, 2)
         self.assertEqual(self.run_script("13").returncode, 1)
 
 

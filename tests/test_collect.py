@@ -54,9 +54,16 @@ PULLS = {
                 "submittedAt": "2026-03-01T11:00:00Z",
                 "body": "",
             },
+            {"author": {"login": "ben"}, "state": "APPROVED", "submittedAt": "2026-03-01T16:00:00Z", "body": ""},
             {"author": {"login": "ana"}, "state": "COMMENTED", "submittedAt": "2026-03-01T08:05:00Z", "body": "me"},
         ],
-        comments=[{"body": "<!-- rlk-capture-lessons -->\n**rlk-capture-lessons**\nSeen once: double submit"}],
+        comments=[
+            {"body": "<!-- rlk-capture-lessons -->\n**rlk-capture-lessons**\nSeen once: double submit"},
+            {
+                "body": "<!-- rlk-capture-lessons -->\n| What went wrong | Found by |\n| --- | --- |\n"
+                "| Two claims | Review |\n\n- Say what a second click does"
+            },
+        ],
     ),
     2: pull(2, "Fix double submit", 5),
     3: pull(3, "Unrelated", 6, files=[{"path": "uv.lock"}]),
@@ -96,10 +103,13 @@ def fake_gh(*args):
     raise AssertionError(args)
 
 
-def evidence(**choice):
-    args = argparse.Namespace(**{"repo": None, "last": 20, "since": None, "pr": None, **choice})
+NOTHING = dict.fromkeys(("repo", "last", "since", "until", "milestone", "label", "pr"))
+
+
+def evidence(as_data=0, **choice):
+    args = argparse.Namespace(**{**NOTHING, **choice})
     with mock.patch.object(collect, "gh", fake_gh):
-        return collect.collect(args)
+        return collect.collect(args)[as_data]
 
 
 class Evidence(unittest.TestCase):
@@ -121,6 +131,31 @@ class Evidence(unittest.TestCase):
 
     def test_what_capture_lessons_noted(self):
         self.assertIn('- "double submit" ([1]', evidence())
+
+    def test_the_summaries_of_capture_lessons(self):
+        part = evidence().split("## Summaries by rlk-capture-lessons")[1].split("##")[0]
+        self.assertIn("| Two claims | Review |", part)
+        self.assertIn("Say what a second click does", part)
+        self.assertNotIn("What went wrong", part)
+
+    def test_the_numbers_of_all_pull_requests(self):
+        data = evidence(as_data=1)
+        self.assertEqual([p["number"] for p in data["pull_requests"]], [1, 2, 3])
+        n = data["numbers"]
+        self.assertEqual((n["merged"], n["open_hours"], n["wait_hours"], n["approval_hours"]), (3, 10, 2, 8))
+        self.assertEqual(n["with_failed_checks"], 0.333)
+        # one was reviewed: 2 h waiting, 6 h working, 2 h approved
+        self.assertEqual(n["time"], {"of": 1, "waiting": 0.2, "working": 0.6, "approved": 0.2})
+        self.assertIsNone(evidence(as_data=1, pr=[3])["numbers"]["time"])
+        self.assertNotIn("ben", json.dumps(data))
+
+    def test_the_search_for_a_scope(self):
+        def search(**choice):
+            return collect.search_for(argparse.Namespace(**{**NOTHING, **choice}))
+
+        self.assertEqual(search(), "sort:updated-desc")
+        self.assertIn("merged:2026-03-01..2026-03-31", search(since="2026-03-01", until="2026-03-31"))
+        self.assertIn('milestone:"Sprint 12" label:"epic 3"', search(milestone="Sprint 12", label="epic 3"))
 
     def test_choice_of_pull_requests(self):
         self.assertNotIn("From the skill itself", evidence())
@@ -147,15 +182,22 @@ class CommandLine(unittest.TestCase):
                 code = stop.code
         return code, out.getvalue(), err.getvalue()
 
-    def test_writes_the_file_and_prints_its_path(self):
+    def test_writes_the_files_and_prints_their_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "evidence.md"
+            target = Path(tmp) / "retro"
             code, out, _ = self.run_main("-o", str(target))
             self.assertEqual((code, out.strip()), (0, str(target)))
-            self.assertIn("acme/claims", target.read_text(encoding="utf-8"))
+            for name in ("evidence.md", "evidence.json"):
+                self.assertIn("acme/claims", (target / name).read_text(encoding="utf-8"))
 
     def test_wrong_arguments(self):
-        for argv in (["--last", "0"], ["--since", "soon"], ["-R", "--web"], ["--last", "3", "--pr", "1"]):
+        for argv in (
+            ["--last", "0"],
+            ["--since", "soon"],
+            ["-R", "--web"],
+            ["--last", "3", "--pr", "1"],
+            ["--label", 'a" b'],
+        ):
             self.assertEqual(self.run_main(*argv)[0], 2, argv)
 
     def test_github_fails(self):

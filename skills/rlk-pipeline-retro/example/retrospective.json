@@ -1,0 +1,633 @@
+{
+ "id": "2026-03-31-march",
+ "title": "March retrospective: claims",
+ "scope": "Pull requests merged from 2 to 30 March 2026",
+ "date": "2026-03-31",
+ "example": true,
+ "in_short": "Actions that should happen once still happen twice: 6 of 24 pull requests had this, and people found every one of them in review. The stories never said what a second click should do. Start there, with one line in the story template and one shared test.",
+ "went_well": [
+  {
+   "title": "Small slices with screen and logic together were merged the same day.",
+   "evidence": [
+    {
+     "pr": 105,
+     "url": "https://example.com/claims/pull/105",
+     "note": "4 hours, no changes asked"
+    },
+    {
+     "pr": 112,
+     "url": "https://example.com/claims/pull/112",
+     "note": "3 hours, no changes asked"
+    }
+   ]
+  },
+  {
+   "title": "Permission checks were there from the first version.",
+   "evidence": [
+    {
+     "pr": 114,
+     "url": "https://example.com/claims/pull/114",
+     "note": "payout checks the handler's role"
+    },
+    {
+     "pr": 116,
+     "url": "https://example.com/claims/pull/116",
+     "note": "assignment does too"
+    }
+   ]
+  },
+  {
+   "title": "Pull requests with a map of the change needed fewer questions.",
+   "evidence": [
+    {
+     "pr": 118,
+     "url": "https://example.com/claims/pull/118",
+     "note": "the reviewer started at the critical file"
+    }
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "F5",
+   "title": "A customer could see another customer's file",
+   "category": "Security",
+   "found_in": "Release",
+   "started_in": "Check",
+   "serious": true,
+   "debt": "verification",
+   "prs": [
+    103
+   ],
+   "evidence": [
+    {
+     "pr": 103,
+     "url": "https://example.com/claims/pull/103#c9",
+     "note": "fixed the next day, no sign that it was used"
+    }
+   ],
+   "cause": "Uploads are served by link, and no check covers who may open one.",
+   "confidence": "high"
+  },
+  {
+   "id": "F1",
+   "title": "A second click does the work twice",
+   "category": "Edge cases",
+   "found_in": "Review",
+   "started_in": "Criteria",
+   "debt": "intent",
+   "seen_before": true,
+   "prs": [
+    101,
+    103,
+    109,
+    114,
+    119,
+    124
+   ],
+   "evidence": [
+    {
+     "pr": 101,
+     "url": "https://example.com/claims/pull/101#c1",
+     "note": "two clicks make two claims"
+    },
+    {
+     "pr": 109,
+     "url": "https://example.com/claims/pull/109#c2",
+     "note": "the assistant creates a claim before the customer confirms"
+    },
+    {
+     "pr": 114,
+     "url": "https://example.com/claims/pull/114#c3",
+     "note": "a retry pays out a second time"
+    }
+   ],
+   "cause": "None of the six stories says what happens on a second click or a retry. The agent built the normal path, and its own tests expect only that.",
+   "confidence": "high"
+  },
+  {
+   "id": "F2",
+   "title": "Rebuilds a helper we already have",
+   "category": "Rebuilds what exists",
+   "found_in": "Review",
+   "started_in": "Build",
+   "debt": "technical",
+   "prs": [
+    102,
+    106,
+    107,
+    115,
+    120
+   ],
+   "evidence": [
+    {
+     "pr": 106,
+     "url": "https://example.com/claims/pull/106#c1",
+     "note": "a new date filter next to shared/dates"
+    },
+    {
+     "pr": 107,
+     "url": "https://example.com/claims/pull/107#c2",
+     "note": "its own CSV writer"
+    },
+    {
+     "pr": 120,
+     "url": "https://example.com/claims/pull/120#c1",
+     "note": "a third way to format money"
+    }
+   ],
+   "cause": "No guide lists the shared helpers, so the agent only finds them when the prompt names them.",
+   "confidence": "high"
+  },
+  {
+   "id": "F6",
+   "title": "Debug code left in",
+   "category": "Unused code",
+   "found_in": "Review",
+   "started_in": "Check",
+   "debt": "technical",
+   "seen_before": true,
+   "prs": [
+    104,
+    108,
+    113,
+    117,
+    122
+   ],
+   "evidence": [
+    {
+     "pr": 104,
+     "url": "https://example.com/claims/pull/104#c1",
+     "note": "a print in the cancel step"
+    },
+    {
+     "pr": 117,
+     "url": "https://example.com/claims/pull/117#c2",
+     "note": "a test account in the form"
+    }
+   ],
+   "cause": "There is a rule against it, but nothing enforces it. A linter can.",
+   "confidence": "high"
+  },
+  {
+   "id": "F3",
+   "title": "Too large to review in one sitting",
+   "category": "Hard to review",
+   "found_in": "Review",
+   "started_in": "Plan",
+   "debt": "cognitive",
+   "prs": [
+    108,
+    109,
+    114,
+    119
+   ],
+   "evidence": [
+    {
+     "pr": 109,
+     "url": "https://example.com/claims/pull/109",
+     "note": "1,480 lines, 3 rounds, 4 days open"
+    },
+    {
+     "pr": 114,
+     "url": "https://example.com/claims/pull/114",
+     "note": "1,310 lines, waited 2 days for a first review"
+    }
+   ],
+   "cause": "The assistant and payout work went from story to code without a design step, so the structure was discussed in the pull request.",
+   "confidence": "medium"
+  },
+  {
+   "id": "F4",
+   "title": "No test for a service that is down",
+   "category": "Edge cases",
+   "found_in": "Review",
+   "started_in": "Check",
+   "debt": "verification",
+   "prs": [
+    103,
+    105,
+    114
+   ],
+   "evidence": [
+    {
+     "pr": 103,
+     "url": "https://example.com/claims/pull/103#c4",
+     "note": "upload fails without a message"
+    },
+    {
+     "pr": 114,
+     "url": "https://example.com/claims/pull/114#c6",
+     "note": "payout stops halfway on a 503"
+    }
+   ],
+   "cause": "The test setup has no simple way to make a service fail, so nobody writes these tests.",
+   "confidence": "medium"
+  }
+ ],
+ "questions": [
+  {
+   "question": "What were we waiting for before the first review?",
+   "about": "Half of all time went there, more than last month."
+  },
+  {
+   "question": "Why could the assistant and payout work not be split?",
+   "about": "Pull requests 109, 114 and 119."
+  },
+  {
+   "question": "What did you correct in the chat with the agent that never reached a pull request?"
+  }
+ ],
+ "actions": [
+  {
+   "id": "A1",
+   "title": "Say what happens the second time",
+   "kind": "story or criteria",
+   "target": ".github/ISSUE_TEMPLATE/story.md",
+   "change": "Add one line to the criteria: “On a second click, a retry or a refresh: …”. A story with a form or a payment is not ready without it.",
+   "findings": [
+    "F1"
+   ],
+   "priority": "high",
+   "expected": "The agent builds and tests the second click from the start.",
+   "measure": "Pull requests with F1. Now 6 of 24.",
+   "how": "add"
+  },
+  {
+   "id": "A2",
+   "title": "One test that submits everything twice",
+   "kind": "test or check",
+   "target": "tests/test_submit_twice.py",
+   "change": "Run every endpoint that creates or pays something twice with the same request, and expect one result. New endpoints join by themselves.",
+   "findings": [
+    "F1"
+   ],
+   "priority": "high",
+   "expected": "Nobody has to find this in a review again.",
+   "measure": "F1 found by the check instead of by a person.",
+   "how": "add"
+  },
+  {
+   "id": "A3",
+   "title": "A short list of shared helpers",
+   "kind": "guide",
+   "target": "docs/guides/shared-helpers.md, with one line in CLAUDE.md",
+   "change": "List the helpers for dates, money, CSV and uploads, with one example each. CLAUDE.md says to look there before writing a new one.",
+   "findings": [
+    "F2"
+   ],
+   "priority": "medium",
+   "expected": "The agent extends what we have.",
+   "measure": "Pull requests with F2. Now 5 of 24.",
+   "how": "add"
+  }
+ ],
+ "previous_actions": [
+  {
+   "title": "Check permissions in one shared place",
+   "result": "helped",
+   "before": {
+    "prs": 7,
+    "of": 19
+   },
+   "after": {
+    "prs": 1,
+    "of": 24
+   },
+   "note": "The one left is F5: a file link, not an endpoint."
+  },
+  {
+   "title": "Rule: remove debug code before opening a pull request",
+   "result": "no effect",
+   "before": {
+    "prs": 4,
+    "of": 19
+   },
+   "after": {
+    "prs": 5,
+    "of": 24
+   },
+   "note": "People still remove it by hand. A linter can do this instead of a rule."
+  },
+  {
+   "title": "Draw a design before work on the assistant",
+   "result": "not done",
+   "note": "No owner was agreed."
+  }
+ ],
+ "missing": [
+  "Stories live in another tool that could not be read, except for the text copied into pull requests.",
+  "Logs of failed checks older than 90 days are gone.",
+  "Chats were read on one machine only; the other people's chats are not here."
+ ],
+ "repository": "example/claims",
+ "numbers": {
+  "merged": 24,
+  "size": 285.0,
+  "open_hours": 24.0,
+  "wait_hours": 11.5,
+  "approval_hours": 17.0,
+  "rounds_per_pr": 0.88,
+  "comments_by_people_per_pr": 3.4,
+  "with_later_commits": 0.625,
+  "with_failed_checks": 0.333,
+  "time": {
+   "of": 22,
+   "waiting": 0.52,
+   "working": 0.37,
+   "approved": 0.11
+  },
+  "with_findings": 0.708
+ },
+ "pull_requests": [
+  {
+   "number": 101,
+   "title": "Submit a claim from the form",
+   "url": "https://example.com/claims/pull/101",
+   "merged": "2026-03-02",
+   "size": 420,
+   "open_hours": 30,
+   "rounds": 1
+  },
+  {
+   "number": 102,
+   "title": "Show open claims on the dashboard",
+   "url": "https://example.com/claims/pull/102",
+   "merged": "2026-03-03",
+   "size": 140,
+   "open_hours": 6,
+   "rounds": 0
+  },
+  {
+   "number": 103,
+   "title": "Upload photos with a claim",
+   "url": "https://example.com/claims/pull/103",
+   "merged": "2026-03-04",
+   "size": 610,
+   "open_hours": 52,
+   "rounds": 2
+  },
+  {
+   "number": 104,
+   "title": "Cancel a claim",
+   "url": "https://example.com/claims/pull/104",
+   "merged": "2026-03-05",
+   "size": 180,
+   "open_hours": 9,
+   "rounds": 0
+  },
+  {
+   "number": 105,
+   "title": "Send a confirmation email",
+   "url": "https://example.com/claims/pull/105",
+   "merged": "2026-03-06",
+   "size": 90,
+   "open_hours": 4,
+   "rounds": 0
+  },
+  {
+   "number": 106,
+   "title": "Filter claims by date",
+   "url": "https://example.com/claims/pull/106",
+   "merged": "2026-03-08",
+   "size": 160,
+   "open_hours": 11,
+   "rounds": 0
+  },
+  {
+   "number": 107,
+   "title": "Export claims to CSV",
+   "url": "https://example.com/claims/pull/107",
+   "merged": "2026-03-09",
+   "size": 340,
+   "open_hours": 26,
+   "rounds": 1
+  },
+  {
+   "number": 108,
+   "title": "Edit a submitted claim",
+   "url": "https://example.com/claims/pull/108",
+   "merged": "2026-03-10",
+   "size": 720,
+   "open_hours": 71,
+   "rounds": 2
+  },
+  {
+   "number": 109,
+   "title": "Let the assistant create a claim",
+   "url": "https://example.com/claims/pull/109",
+   "merged": "2026-03-11",
+   "size": 1480,
+   "open_hours": 95,
+   "rounds": 3
+  },
+  {
+   "number": 110,
+   "title": "Add a policy search",
+   "url": "https://example.com/claims/pull/110",
+   "merged": "2026-03-12",
+   "size": 230,
+   "open_hours": 14,
+   "rounds": 0
+  },
+  {
+   "number": 111,
+   "title": "Show why a claim was refused",
+   "url": "https://example.com/claims/pull/111",
+   "merged": "2026-03-14",
+   "size": 120,
+   "open_hours": 8,
+   "rounds": 0
+  },
+  {
+   "number": 112,
+   "title": "Resend the confirmation",
+   "url": "https://example.com/claims/pull/112",
+   "merged": "2026-03-15",
+   "size": 60,
+   "open_hours": 3,
+   "rounds": 0
+  },
+  {
+   "number": 113,
+   "title": "Limit upload size",
+   "url": "https://example.com/claims/pull/113",
+   "merged": "2026-03-16",
+   "size": 85,
+   "open_hours": 7,
+   "rounds": 0
+  },
+  {
+   "number": 114,
+   "title": "Pay out an approved claim",
+   "url": "https://example.com/claims/pull/114",
+   "merged": "2026-03-17",
+   "size": 1310,
+   "open_hours": 118,
+   "rounds": 3
+  },
+  {
+   "number": 115,
+   "title": "Remind customers of missing files",
+   "url": "https://example.com/claims/pull/115",
+   "merged": "2026-03-19",
+   "size": 260,
+   "open_hours": 22,
+   "rounds": 1
+  },
+  {
+   "number": 116,
+   "title": "Assign a claim to a handler",
+   "url": "https://example.com/claims/pull/116",
+   "merged": "2026-03-20",
+   "size": 540,
+   "open_hours": 46,
+   "rounds": 1
+  },
+  {
+   "number": 117,
+   "title": "Add notes to a claim",
+   "url": "https://example.com/claims/pull/117",
+   "merged": "2026-03-21",
+   "size": 70,
+   "open_hours": 5,
+   "rounds": 0
+  },
+  {
+   "number": 118,
+   "title": "Reopen a closed claim",
+   "url": "https://example.com/claims/pull/118",
+   "merged": "2026-03-22",
+   "size": 390,
+   "open_hours": 33,
+   "rounds": 1
+  },
+  {
+   "number": 119,
+   "title": "Let the assistant cancel a claim",
+   "url": "https://example.com/claims/pull/119",
+   "merged": "2026-03-23",
+   "size": 1120,
+   "open_hours": 88,
+   "rounds": 2
+  },
+  {
+   "number": 120,
+   "title": "Show payout history",
+   "url": "https://example.com/claims/pull/120",
+   "merged": "2026-03-25",
+   "size": 240,
+   "open_hours": 17,
+   "rounds": 0
+  },
+  {
+   "number": 121,
+   "title": "Translate the claim form",
+   "url": "https://example.com/claims/pull/121",
+   "merged": "2026-03-26",
+   "size": 480,
+   "open_hours": 40,
+   "rounds": 1
+  },
+  {
+   "number": 122,
+   "title": "Archive old claims",
+   "url": "https://example.com/claims/pull/122",
+   "merged": "2026-03-27",
+   "size": 150,
+   "open_hours": 12,
+   "rounds": 0
+  },
+  {
+   "number": 123,
+   "title": "Report a claim by phone",
+   "url": "https://example.com/claims/pull/123",
+   "merged": "2026-03-28",
+   "size": 310,
+   "open_hours": 29,
+   "rounds": 1
+  },
+  {
+   "number": 124,
+   "title": "Merge duplicate claims",
+   "url": "https://example.com/claims/pull/124",
+   "merged": "2026-03-30",
+   "size": 860,
+   "open_hours": 61,
+   "rounds": 2
+  }
+ ],
+ "notes": [],
+ "previous": {
+  "id": "2026-02-28-february",
+  "title": "February",
+  "date": "2026-02-28",
+  "numbers": {
+   "merged": 19,
+   "size": 330,
+   "open_hours": 31.0,
+   "wait_hours": 9.0,
+   "approval_hours": 23.0,
+   "rounds_per_pr": 1.3,
+   "comments_by_people_per_pr": 5.1,
+   "with_later_commits": 0.79,
+   "with_failed_checks": 0.32,
+   "time": {
+    "of": 18,
+    "waiting": 0.38,
+    "working": 0.51,
+    "approved": 0.11
+   },
+   "with_findings": 0.842
+  }
+ },
+ "epic": {
+  "name": "Claims for customers",
+  "verdict": "accepted with open items",
+  "criteria": "declared",
+  "decided_by_team": true,
+  "note": "The team agreed to ship without the recording of phone reports.",
+  "items": [
+   {
+    "title": "Submit and change a claim",
+    "state": "done",
+    "url": "https://example.com/claims/issues/11"
+   },
+   {
+    "title": "The assistant creates and cancels claims",
+    "state": "done",
+    "url": "https://example.com/claims/issues/12"
+   },
+   {
+    "title": "Pay out a claim",
+    "state": "done",
+    "url": "https://example.com/claims/issues/13"
+   },
+   {
+    "title": "Record a claim reported by phone",
+    "state": "open",
+    "url": "https://example.com/claims/issues/14"
+   }
+  ]
+ },
+ "other_ideas": [
+  {
+   "title": "Delete the rule about debug code",
+   "target": ".claude/rules/style.md",
+   "why": "Nobody follows it (F6). Turn on the linter's check instead."
+  },
+  {
+   "title": "Move the release steps out of CLAUDE.md",
+   "target": "CONTRIBUTING.md",
+   "why": "The agent reads 40 lines about releases in every chat, and needed them once."
+  },
+  {
+   "title": "Say where the assistant's tools are defined",
+   "target": "CLAUDE.md, one line",
+   "why": "The agent searched for them in three chats."
+  }
+ ],
+ "follow_ups": [
+  "Money is formatted in three places. Worth one helper when someone is in that code."
+ ]
+}

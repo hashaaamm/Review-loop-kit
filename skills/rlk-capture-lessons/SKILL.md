@@ -56,7 +56,8 @@ which of the seven you read and which you could not.
 
 Run one command at a time, as written there: no `cd`, no `;`, no `&&`. In the background only a few commands
 are allowed, and a combined one is refused as a whole. If one is refused, try it once alone before you call
-the source unread.
+the source unread. "Permission to use Bash has been denied" is about that one command, not about all of them. Read files
+with the Read tool, not with `cat`.
 
 Write down each mistake: what went wrong, where, how it was found, and what fixed it. Leave out taste,
 questions, and anything that was settled without a change. The same mistake in two sources is one mistake.
