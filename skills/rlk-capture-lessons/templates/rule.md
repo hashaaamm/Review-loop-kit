@@ -9,5 +9,16 @@
 Why: <the mistake, and a link to the PR where it happened>
 Check: <the test or check that enforces it, or "none: a reviewer looks for it">
 
-<!-- Keep only the lines you need; most rules are one or two. Give every MUST a check where one can
-be written. For a rule about some files only, start the file with front matter that has `paths:`. -->
+<!-- Delete this block. Keep only the lines you need; most rules are one or two. For a rule about some
+files only, start the file with front matter that has `paths:`.
+
+Example:
+
+# Rule: submitting claims
+
+- MUST create exactly one claim for each request
+- MUST NOT save before the user confirms
+
+Why: a double click made two claims, #128
+Check: tests/test_submit.py::test_double_submit
+-->
