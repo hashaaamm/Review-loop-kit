@@ -21,13 +21,13 @@ request, and `rlk-pipeline-retro` collects those notes and sees what came back.
 In your project:
 
 ```
-npx skills add hashaaamm/rlk/skills --skill '*'
+npx skills add hashaaamm/RLK/skills --skill '*'
 ```
 
 For one skill, name it: `--skill rlk-capture-lessons`. In Claude Code you can also install both as a plugin:
 
 ```
-/plugin marketplace add hashaaamm/rlk
+/plugin marketplace add hashaaamm/RLK
 /plugin install rlk@rlk
 ```
 
