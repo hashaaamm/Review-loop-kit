@@ -1,13 +1,13 @@
 {
-  "name": "review-loop",
+  "name": "review-loop-kit",
   "version": "0.1.0",
   "description": "Skills that help an AI-native development pipeline learn from its own code reviews: one after each merge, and a retrospective over many. They propose small changes; a person decides.",
   "author": {
     "name": "hashaaamm",
     "url": "https://github.com/hashaaamm"
   },
-  "repository": "https://github.com/hashaaamm/review-loop",
-  "homepage": "https://github.com/hashaaamm/review-loop",
+  "repository": "https://github.com/hashaaamm/review-loop-kit",
+  "homepage": "https://github.com/hashaaamm/review-loop-kit",
   "keywords": [
     "code-review",
     "retrospective",
@@ -15,5 +15,5 @@
     "developer-experience"
   ],
   "license": "MIT",
-  "displayName": "Review loop"
+  "displayName": "Review loop kit"
 }

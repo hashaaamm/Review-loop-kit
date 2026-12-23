@@ -1,12 +1,12 @@
 {
-  "name": "review-loop",
+  "name": "review-loop-kit",
   "description": "Skills that help an AI-native development pipeline learn from its own code reviews: one after each merge, and a retrospective over many. They propose small changes; a person decides.",
   "owner": {
     "name": "hashaaamm"
   },
   "plugins": [
     {
-      "name": "review-loop",
+      "name": "review-loop-kit",
       "source": "./",
       "description": "Skills that help an AI-native development pipeline learn from its own code reviews: one after each merge, and a retrospective over many. They propose small changes; a person decides.",
       "category": "development",

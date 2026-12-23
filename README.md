@@ -1,4 +1,4 @@
-# Review loop
+# Review loop kit
 
 Skills that help an AI-native development pipeline learn from its own code reviews.
 
@@ -21,14 +21,14 @@ request, and `pipeline-retro` collects those notes and sees what came back.
 In your project:
 
 ```
-npx skills add hashaaamm/review-loop/skills --skill '*'
+npx skills add hashaaamm/review-loop-kit/skills --skill '*'
 ```
 
 For one skill, name it: `--skill learn-from-pr`. In Claude Code you can also install both as a plugin:
 
 ```
-/plugin marketplace add hashaaamm/review-loop
-/plugin install review-loop@review-loop
+/plugin marketplace add hashaaamm/review-loop-kit
+/plugin install review-loop-kit@review-loop-kit
 ```
 
 You need [`gh`](https://cli.github.com), signed in, and a project on GitHub. `pipeline-retro` also needs
