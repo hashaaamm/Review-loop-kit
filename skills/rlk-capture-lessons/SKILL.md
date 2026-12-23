@@ -123,6 +123,9 @@ commands are allowed then, so write them exactly as this skill does, one at a ti
 - **For a rule or a guide, read [`writing-rules-and-guides.md`](writing-rules-and-guides.md) first.** It says
   which of the two to write, where it goes and how to word it, and it has the templates.
 - Follow the repository's own format, names and places before any template.
+- Claude Code protects `.claude/`: without a person there, writing in it is refused. Do not look for a way
+  around that. When the change belongs there, such as a rule in `.claude/rules/`, open no PR and put the
+  finished text and its file name under "Suggestions", ready to paste.
 - For a test or a check: see it fail on the mistake and pass without it. If you could not, say so in the PR.
 - Never loosen or remove a check, and never touch secrets, permissions, hooks, CI workflows or this
   skill. When that is what is needed, suggest it instead.

@@ -89,6 +89,10 @@ worktree of its own in a temporary folder and removes it afterwards, so your che
 push only `lessons/pr-<n>`, open a PR from it, and comment on the PR it learns from. It cannot merge. Each
 run is a session of its own that you pay for.
 
+It cannot write in `.claude/`, which Claude Code protects when nobody is there. A lesson that needs a rule in
+`.claude/rules/` comes as text in the summary, ready to paste. Tests, checks and guides elsewhere in the
+repository do come as a PR.
+
 The log is `rlk-capture-lessons-<n>.log` in your temporary folder (`$TMPDIR`, or `/tmp`).
 
 ### What the hook does not see
