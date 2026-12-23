@@ -4,13 +4,15 @@
 #   ready   gh pr edit --add-label ready-to-merge     (CAPTURE_LESSONS_LABEL names another label)
 #   lgtm    gh pr review --approve, or a comment or review that says LGTM
 # CAPTURE_LESSONS_ON lists the ones you want (default: "merge ready lgtm").
-# CAPTURE_LESSONS picks the mode:
-#   ask (default)  tell Claude to run the skill in a background sub-agent of this session
-#   force          start a separate background worker; Claude has no say in it
-#   off            do nothing
+# CAPTURE_LESSONS picks the mode. `/rlk-capture-lessons setup` sets it; without it nothing runs.
+#   ask     tell Claude to run the skill in a background sub-agent of this session
+#   force   start a separate background worker; Claude has no say in it
+#   off     do nothing
+# CAPTURE_LESSONS_RULES says where a new rule goes: comment (default), chat or pr.
 # It never fails the command: whatever goes wrong here, it exits 0.
 set -u
-[ "${CAPTURE_LESSONS:-ask}" != off ] || exit 0
+mode=${CAPTURE_LESSONS:-}
+[ "$mode" != off ] || exit 0
 here=$(cd "$(dirname "$0")" && pwd)
 input=$(cat)
 
@@ -40,10 +42,22 @@ done <<<"${bare//[;&|]/$'\n'}"
 [ -n "$event" ] || exit 0
 [[ " ${CAPTURE_LESSONS_ON:-merge ready lgtm} " == *" $event "* ]] || exit 0
 
-if [ "${CAPTURE_LESSONS:-ask}" != force ]; then
-  say "A pull request was just merged, marked ready to merge, or approved ($event). Run the rlk-capture-lessons skill once with that PR's number. It works in a background sub-agent, so carry on and do not wait for it. Skip it when it already ran on this PR and nothing changed since, or when the PR's branch starts with lessons/."
-  exit 0
-fi
+case "${CAPTURE_LESSONS_RULES:-comment}" in
+  chat | pr) rules=$CAPTURE_LESSONS_RULES ;;
+  *) rules=comment ;;
+esac
+
+case "$mode" in
+  force) ;;
+  ask)
+    say "A pull request was just merged, marked ready to merge, or approved ($event). Start one background sub-agent that runs the rlk-capture-lessons skill with the arguments: <that PR's number> --rules $rules. Carry on and do not wait for it. When it ends, tell the person what it posted, and show in full any rule it returns. Skip it when it already ran on this PR and nothing changed since, or when the PR's branch starts with lessons/."
+    exit 0
+    ;;
+  *)
+    say "rlk-capture-lessons did not run: it is not set up yet. Do not run it. Tell the person, in one line, that /rlk-capture-lessons setup turns it on, and that CAPTURE_LESSONS=off silences this."
+    exit 0
+    ;;
+esac
 
 # The PR: the number or link given to the command, else the PR of the current branch.
 case "$part " in

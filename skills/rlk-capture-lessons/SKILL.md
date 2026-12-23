@@ -1,14 +1,20 @@
 ---
 name: rlk-capture-lessons
-description: "Use when a person asks what a pull request can teach, or when the rlk-capture-lessons hook asks for it after a merge, a ready-to-merge label or an LGTM; not on your own. Reads the review comments, later commits, failed checks, linked issues and the AI coding chats behind the PR, finds what went wrong and why, and posts one short summary with solutions on the PR. When the best solution is a small change in the repo (a rule, guide, test or check) it also opens one PR with it."
-argument-hint: "[PR number] [--dry-run] [--here]"
-context: fork
+description: "Use when a person asks what a pull request can teach, or when the rlk-capture-lessons hook asks for it after a merge, a ready-to-merge label or an LGTM; not on your own. Reads the review comments, later commits, failed checks, linked issues and the AI coding chats behind the PR, finds what went wrong and why, and posts one short summary with solutions on the PR. When the best solution is a small change in the repo (a rule, guide, test or check) it also opens one PR with it. Also use for its setup: when it runs by itself, and where new rules go."
+argument-hint: "setup | [PR number] [--dry-run]"
 allowed-tools: Read, Grep, Glob, Bash(gh pr view *), Bash(gh pr list *), Bash(gh pr diff *), Bash(gh pr checks *), Bash(gh run list *), Bash(gh run view *), Bash(gh issue view *), Bash(python3 -I .claude/skills/rlk-capture-lessons/chats.py *)
 ---
 
 # Capture the lessons of a pull request
 
-PR to learn from: $ARGUMENTS
+What was asked: $ARGUMENTS
+
+**`setup`**: do only what [`setup.md`](setup.md) says, then stop. Otherwise it is the PR to learn from, with
+these options:
+
+- `--dry-run`: post and push nothing.
+- `--rules comment`, `chat` or `pr`: where a new rule goes (step 5). The hook passes what was chosen in setup.
+- `--here`: the background worker started you in a throwaway worktree.
 
 Find what went wrong while this PR was made, why, and what would prevent it next time. You leave:
 
@@ -123,9 +129,15 @@ commands are allowed then, so write them exactly as this skill does, one at a ti
 - **For a rule or a guide, read [`writing-rules-and-guides.md`](writing-rules-and-guides.md) first.** It says
   which of the two to write, where it goes and how to word it, and it has the templates.
 - Follow the repository's own format, names and places before any template.
-- Claude Code protects `.claude/`: without a person there, writing in it is refused. Do not look for a way
-  around that. When the change belongs there, such as a rule in `.claude/rules/`, open no PR and put the
-  finished text and its file name under "Suggestions", ready to paste.
+- **A rule goes where the person chose**, because Claude Code protects `.claude/`:
+  - `--rules pr`: in the PR. With `.claude/rules/lessons` as a link to `docs/agent-rules`, write it in
+    `docs/agent-rules/<topic>.md`. Without that link, write it where the repository keeps its rules.
+  - `--rules comment`, or `--here` without a choice: no PR. Put the finished text and its file name under
+    "Suggestions" in the summary, ready to paste.
+  - `--rules chat`: no PR. Give the finished text and its file name in your report, not in the summary.
+  - No choice, and a person is there: show the text and ask which of the three.
+
+  If writing is refused, do not look for a way around it: do as for `comment`.
 - For a test or a check: see it fail on the mistake and pass without it. If you could not, say so in the PR.
 - Never loosen or remove a check, and never touch secrets, permissions, hooks, CI workflows or this
   skill. When that is what is needed, suggest it instead.
@@ -163,5 +175,6 @@ would be one. Nothing was tested then, so the PR text says "Tested: not run (dry
 
 ## Finish
 
-Report in one or two lines: what you posted, the links, and anything you could not check. If posting or
+Report in one or two lines: what you posted, the links, and anything you could not check. With `--rules chat`,
+add the finished rule and its file name. If posting or
 pushing was refused, do not look for another way: give the text you would have posted.
