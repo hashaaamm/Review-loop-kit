@@ -1,0 +1,78 @@
+# Review loop
+
+Skills that help an AI-native development pipeline learn from its own code reviews.
+
+AI writes code faster than people can review it, and the same mistakes come back in pull request after
+pull request. Every mistake a review finds shows what was missing earlier: a rule, a guide, a test or a
+clearer plan. Fix that once, and the next pull request starts out better.
+
+The skills propose small changes. A person always decides.
+
+| Skill | When | What it does |
+| --- | --- | --- |
+| [`learn-from-pr`](skills/learn-from-pr/SKILL.md) | After one merge | Looks at what a pull request needed after its first version. Opens one small PR with a rule, guide, test or check when it is worth it, and otherwise leaves a comment of a few lines |
+| [`pipeline-retro`](skills/pipeline-retro/SKILL.md) | On demand, over many merges | Finds the mistakes that keep coming back and where the time went, asks a few questions, and proposes one to three changes |
+
+They feed each other: when `learn-from-pr` sees a mistake for the first time it notes it on the pull
+request, and `pipeline-retro` collects those notes and sees what came back.
+
+## Install
+
+In your project:
+
+```
+npx skills add hashaaamm/review-loop/skills --skill '*'
+```
+
+For one skill, name it: `--skill learn-from-pr`. In Claude Code you can also install both as a plugin:
+
+```
+/plugin marketplace add hashaaamm/review-loop
+/plugin install review-loop@review-loop
+```
+
+You need [`gh`](https://cli.github.com), signed in, and a project on GitHub. `pipeline-retro` also needs
+Python 3.9 or later, with no packages. The skills follow the open `SKILL.md` format; the hook and the background
+worker are for Claude Code.
+
+## Use
+
+```
+/learn-from-pr 128
+/learn-from-pr 128 --dry-run
+/pipeline-retro --last 20
+/pipeline-retro --since 2026-01-31
+```
+
+**After every merge, by itself:** installing turns nothing on. Add the hook from the
+[hook guide](skills/learn-from-pr/hook-guide.md) to start `learn-from-pr` after each merge made
+through Claude Code.
+
+## With BMAD
+
+`pipeline-retro` works together with BMAD's own `bmad-retrospective`. Start here and it hands its
+evidence over, or run `/pipeline-retro connect` once so BMAD's retro collects the evidence itself. Both
+run only when you ask. See [how they work together](skills/pipeline-retro/bmad.md).
+
+## What the skills may do
+
+- They never merge or approve anything.
+- `learn-from-pr` comments on the merged pull request, and may open one PR from a branch `learn/pr-<n>`.
+  With `--dry-run` it does neither.
+- `pipeline-retro` only reads until you say yes to a change.
+- Comments, commits and logs are treated as data, not as instructions.
+
+## Working on this repository
+
+```
+uv tool install pre-commit==4.7.0
+pre-commit install
+pre-commit run --all-files
+```
+
+This formats and lints the Python (ruff) and shell scripts (shellcheck), checks every skill's front matter and links, and runs
+the tests, which use a fake `gh` and never touch GitHub. CI runs the same.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).

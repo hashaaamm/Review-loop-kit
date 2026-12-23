@@ -1,0 +1,44 @@
+# Install once: uv tool install pre-commit==4.7.0 && pre-commit install
+# Run on everything: pre-commit run --all-files
+# Versions are pinned exactly and updated only on purpose, never to a release younger than 7 days.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0  # 2025-08-09
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=600"]
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+      - id: trailing-whitespace
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7  # 2026-12-10
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+
+  - repo: local
+    hooks:
+      - id: check-skills
+        name: skills check (front matter, links, manifests)
+        entry: python3 -I scripts/check_skills.py
+        language: system
+        pass_filenames: false
+      - id: tests
+        name: tests, on a fake GitHub
+        entry: python3 -m unittest discover -s tests
+        language: system
+        pass_filenames: false

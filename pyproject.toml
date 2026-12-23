@@ -1,0 +1,17 @@
+# Tool settings only. The scripts use the Python standard library and have no dependencies;
+# this file is not a package and installs nothing.
+
+[tool.ruff]
+# The skills run on whatever Python 3 the user has; macOS ships 3.9.
+target-version = "py39"
+line-length = 120
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, bugbear, pyupgrade, security (bandit), simplify
+select = ["E", "W", "F", "I", "B", "UP", "S", "SIM"]
+ignore = [
+  # Fixed programs with argument lists, never through a shell.
+  "S603",
+  # `gh`, `git` and `bash` are found on PATH, by design.
+  "S607",
+]
