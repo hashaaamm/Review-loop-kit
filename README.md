@@ -10,7 +10,7 @@ build. They work with the development pipeline you already have.
 and [an example retrospective](https://hashaaamm.github.io/Review-loop-kit/skills/rlk-pipeline-retro/example/dashboard.html), both with
 made-up data.
 
-<!-- Demo video or screenshot goes here. -->
+https://github.com/user-attachments/assets/cf67cf9c-cda4-43cb-88ec-e0a185a98f3f
 
 ## Why
 
