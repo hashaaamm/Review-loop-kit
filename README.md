@@ -6,6 +6,10 @@ Review Loop Kit (RLK) is a set of open-source skills for AI coding agents, all a
 understand a change before they judge it, and turn what the review finds into lasting improvements to the way you
 build. They work with the development pipeline you already have.
 
+**See what it makes:** [an example walkthrough](https://hashaaamm.github.io/Review-loop-kit/skills/rlk-walkthrough/example/walkthrough.html)
+and [an example retrospective](https://hashaaamm.github.io/Review-loop-kit/skills/rlk-pipeline-retro/example/dashboard.html), both with
+made-up data.
+
 <!-- Demo video or screenshot goes here. -->
 
 ## Why
@@ -119,8 +123,8 @@ yourself; check them before you run them.
 
 It explains a change. It does not approve it or fix it.
 
-**See it:** [an example page with made-up data](skills/rlk-walkthrough/example/walkthrough.html). Download it and open
-it in a browser.
+**See it:** [open the example walkthrough](https://hashaaamm.github.io/Review-loop-kit/skills/rlk-walkthrough/example/walkthrough.html)
+in your browser. Its data is made up.
 
 **Good to know:** all eight views on a large change use several agents and many tokens. Start with two or three. To
 make a page for every pull request that is ready for review, see the
@@ -176,8 +180,8 @@ For several merged pull requests you get an interactive page for a 40-minute tea
 for each change, and paste the decisions back into the chat. For one piece of work, or without GitHub, you get a short
 ranked list.
 
-**See it:** [an example page with made-up data](skills/rlk-pipeline-retro/example/dashboard.html). Download it and open
-it in a browser. Or read [the same retrospective as text](skills/rlk-pipeline-retro/example/retrospective.md).
+**See it:** [open the example retrospective](https://hashaaamm.github.io/Review-loop-kit/skills/rlk-pipeline-retro/example/dashboard.html)
+in your browser. Its data is made up. Or read [the same retrospective as text](skills/rlk-pipeline-retro/example/retrospective.md).
 
 **Without you:** add `--unattended` and name the scope. It writes a report in `docs/retros/` and changes nothing else.
 
