@@ -1,0 +1,1770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Submit a claim</title>
+<!--
+  A request-flow design, made with the design-request-flow skill. Open this file in a browser for the
+  clickable diagrams. This file is the design's single source of truth.
+
+  For Claude Code and other readers of the source:
+  - The JSON block <script type="application/json" id="design-data"> near the end holds the design:
+    meta (the page header; its kind is always "request-flow"), docs (the sources cited), groups (participants that belong together
+    and fold into one lifeline), participants (every person, client, service, store, queue and
+    outside system, named as the code names it) and scenarios (for one request each: the messages
+    in time order, with the frames, notes and transactions around them). Its schema is
+    <this skill's folder>/schema.md.
+  - The <section class="build"> parts hold the lists and decisions in plain HTML: failure handling,
+    the rules applied, decided, open questions, document updates needed, requirements and where
+    they live, and differences found.
+  - To change the design, edit those two places in this file; the script below draws the page from
+    them and needs no change. Check the JSON with
+    python3 <this skill's folder>/check_design.py <this file>.
+  - Self-contained: no external script, stylesheet, font or network call.
+-->
+<style>
+/* Layout: a scenario switcher, then a canvas (left) and a detail panel (right) that stack on phones */
+:root {
+  --bg: #f5f5f7; --surface: #ffffff; --raised: #fbfbfd; --fg: #1d1d1f; --muted: #6e6e73; --faint: #86868b;
+  --line: #e3e3e8; --grid: #e2e2e7; --seg: #e8e8ed; --seg-on: #ffffff;
+  --accent: #0071e3; --accent-bg: #e8f2fd;
+  --agent: #5e5ce6; --agent-bg: #efeffd;
+  --py: #248a3d; --py-bg: #e7f6ea;
+  --exit: #d70015; --exit-bg: #fdecec;
+  --svc: #0071e3; --svc-bg: #e8f2fd;
+  --io: #b25000; --io-bg: #fdf1e3;
+  --human: #c9245d; --human-bg: #fdeaf1;
+  --edge: #a1a1a6;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .06);
+  --shadow-s: 0 1px 2px rgba(0, 0, 0, .10);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --raised: #242426; --fg: #f5f5f7; --muted: #a1a1a6; --faint: #7c7c80;
+  --line: #303032; --grid: #262628; --seg: #2c2c2e; --seg-on: #636366;
+  --accent: #2997ff; --accent-bg: #0b2a4a; --agent: #8e8cff; --agent-bg: #201f3f;
+  --py: #30d158; --py-bg: #0f2e19; --exit: #ff6961; --exit-bg: #3a1614;
+  --svc: #2997ff; --svc-bg: #0b2a4a; --io: #ff9f0a; --io-bg: #382506;
+  --human: #ff6b9a; --human-bg: #3b1524; --edge: #5a5a5e;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .04); --shadow-s: 0 1px 2px rgba(0, 0, 0, .5); color-scheme: dark }
+
+/* One colour per kind of participant, and per kind of scenario */
+.k-person { --c: var(--human); --cb: var(--human-bg); }
+.k-client { --c: var(--agent); --cb: var(--agent-bg); }
+.k-service { --c: var(--svc); --cb: var(--svc-bg); }
+.k-store { --c: var(--py); --cb: var(--py-bg); }
+.k-queue { --c: var(--io); --cb: var(--io-bg); }
+.k-external { --c: var(--faint); --cb: var(--bg); }
+.k-group { --c: var(--muted); --cb: var(--seg); }
+.s-main { --c: var(--py); --cb: var(--py-bg); }
+.s-alternative { --c: var(--io); --cb: var(--io-bg); }
+.s-failure { --c: var(--exit); --cb: var(--exit-bg); }
+
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.47; letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; }
+.wrap { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(28px, 3.8vw, 40px); font-weight: 700; letter-spacing: -.028em; }
+p { margin: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.lede { color: var(--muted); max-width: 70ch; margin-top: 8px; font-size: 16px; line-height: 1.45; }
+.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.topright { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.draft { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; max-width: 46ch; }
+.dataerr { background: var(--exit-bg); color: var(--exit); border: 0; border-radius: 14px; padding: 10px 14px; font-size: 13.5px; }
+.dataerr[hidden] { display: none; }
+/* inside a design kit, the hub that frames this page owns the theme */
+body.in-kit #theme { display: none; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.stat { background: var(--surface); box-shadow: var(--shadow); border-radius: 999px; padding: 6px 14px; display: inline-flex; align-items: baseline; gap: 6px; }
+.stat b { font-family: var(--font-display); font-size: 17px; line-height: 1.2; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.layers { display: inline-flex; background: var(--seg); border-radius: 10px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+.layers button { font: inherit; font-size: 13px; font-weight: 500; color: var(--fg); background: none; border: 0; border-radius: 8px; padding: 5px 12px; transition: background .15s; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.layers button .n { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.layers button i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; }
+.layers button[aria-pressed="true"] { background: var(--seg-on); box-shadow: var(--shadow-s); font-weight: 600; }
+.layers button[aria-pressed="true"] .n { color: var(--muted); }
+.barlabel { font-size: 12px; color: var(--faint); }
+button:focus-visible, .head:focus-visible, .msg:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.canvas { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; overflow: hidden; min-width: 0; }
+.canvas-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.canvas-head h2 { font-size: 17px; }
+.canvas-head p { font-size: 13px; color: var(--muted); max-width: 80ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); align-items: center; flex-basis: 100%; padding-top: 8px; border-top: 1px dashed var(--line); }
+.legend[hidden] { display: none; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.tool { font: inherit; font-size: 13px; font-weight: 500; height: 30px; padding: 0 13px; color: var(--fg); background: var(--seg); border: 0; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
+.tool:hover { background: var(--accent-bg); color: var(--accent); }
+.tool[aria-pressed="true"], .tool[aria-expanded="true"] { background: var(--accent); color: #ffffff; }
+.tool[hidden] { display: none; }
+.find { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.find input { font: inherit; font-size: 13.5px; width: 240px; max-width: 100%; height: 34px; padding: 0 14px; color: var(--fg); background: var(--seg); border: 0; border-radius: 999px; }
+.find input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.find span { font-size: 12px; color: var(--faint); min-width: 64px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 2px solid var(--c); background: var(--cb); margin-right: 5px; vertical-align: -1px; }
+.legend b { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg); margin-right: 4px; }
+.legend svg { vertical-align: -3px; margin-right: 5px; }
+.scroll { overflow: auto; height: clamp(560px, 84vh, 1300px); cursor: grab; touch-action: pan-x pan-y; }
+.scroll.dragging { cursor: grabbing; user-select: none; }
+.zoom { display: inline-flex; align-items: center; gap: 2px; }
+.zoom { background: var(--seg); border-radius: 999px; padding: 0 3px; }
+.zoom button { font: inherit; font-size: 13px; font-weight: 500; min-width: 30px; height: 30px; padding: 0 9px; color: var(--fg); background: none; border: 0; border-radius: 999px; cursor: pointer; }
+.zoom button:hover { color: var(--accent); }
+.zoom button:disabled { color: var(--faint); cursor: default; }
+.zoom button[aria-pressed="true"] { background: var(--accent); color: #ffffff; }
+.zoom .zl { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 44px; text-align: center; }
+.hint { font-size: 11.5px; color: var(--faint); }
+/* Stepping through a scenario: the controls sit above the diagram and stay there */
+.stepbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 18px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.stepbar input[type="range"] { width: 150px; accent-color: var(--accent); }
+.stepbar .zl { min-width: 96px; }
+.stepcap { font-family: var(--font-mono); font-size: 12.5px; color: var(--fg); overflow-wrap: anywhere; }
+.stepcap.idle { font-family: var(--font-body); color: var(--faint); }
+.onscreen { display: inline-flex; align-items: baseline; gap: 7px; background: var(--human-bg); color: var(--fg); border-radius: 12px; padding: 4px 12px; font-size: 12.5px; }
+.onscreen b { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--human); white-space: nowrap; }
+.onscreen[hidden], .onlychip[hidden] { display: none; }
+.onlychip { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--accent); background: var(--accent-bg); border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; margin-left: auto; }
+/* Room for the diagram: the details can be hidden, and the canvas can take the whole window */
+.stage.nopanel { grid-template-columns: minmax(0, 1fr); }
+.stage.nopanel .panel { display: none; }
+body.focus { padding-block: 8px; }
+body.focus .wrap { max-width: none; gap: 8px; }
+body.focus .top, body.focus .stats, body.focus .build, body.focus .foot { display: none; }
+body.focus .scroll { height: calc(100vh - 196px); }
+body.focus .panel { max-height: calc(100vh - 62px); }
+.build { display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
+.build-head h2 { font-size: clamp(22px, 2.8vw, 30px); font-weight: 700; }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.bcard { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bcard.wide { grid-column: 1 / -1; }
+.tablewrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.bcard h3 { font-size: 17px; }
+ol.plain { margin: 0; padding-left: 20px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+pre.code { margin: 0; overflow-x: auto; background: var(--bg); border: 0; border-radius: 12px; padding: 14px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--fg); }
+pre.code code { background: none; border: 0; padding: 0; font-size: inherit; overflow-wrap: normal; }
+table.rules { min-width: 0; font-size: 13px; width: 100%; border-collapse: collapse; }
+table.rules th, table.rules td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+table.rules th { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+table.rules tr:last-child td { border-bottom: 0; }
+.bcard table.rules { min-width: 640px; }
+.bcard table.rules.two { min-width: 0; table-layout: fixed; }
+.bcard table.rules.two th:first-child { width: 34%; }
+table.rules.two code { white-space: normal; overflow-wrap: anywhere; }
+table.rules td.num { font-family: var(--font-mono); font-size: 12px; text-align: right; }
+table.rules th.num { text-align: right; }
+table.rules button.link { font: inherit; font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+table.rules button.link.plainname { font-family: var(--font-body); font-size: 13.5px; }
+.fnote { display: block; font-family: var(--font-body); font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.sheet { margin: 0 auto; }
+.heads { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); }
+svg.diagram, svg.headsvg { display: block; width: 100%; height: auto; }
+svg.diagram text, svg.headsvg text { font-family: var(--font-body); }
+
+/* Participant heads: they stay at the top of the canvas while the messages scroll under them */
+.head { cursor: pointer; outline: none; }
+.head rect.box { fill: var(--cb); stroke: var(--c); stroke-opacity: .55; stroke-width: 1.2; transition: stroke-width .15s, stroke-opacity .15s; }
+.head.external rect.box { stroke-dasharray: 5 3; }
+.head .kind { font-size: 9.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; fill: var(--c); }
+.head .title { font-family: var(--font-mono); font-size: 13px; font-weight: 600; fill: var(--fg); }
+.head:hover rect.box, .head:focus-visible rect.box { stroke-width: 2; stroke-opacity: 1; }
+.head.sel rect.box { stroke-width: 2.6; stroke-opacity: 1; }
+.head .fold { font-size: 12px; fill: var(--c); }
+.head rect.foldhit { fill: transparent; }
+.grp { cursor: pointer; }
+.grp path { fill: none; stroke: var(--edge); stroke-width: 1.2; }
+.grp text { font-size: 11px; font-weight: 600; fill: var(--muted); }
+.grp rect { fill: var(--surface); }
+.grp:hover text { fill: var(--accent); }
+.grp:hover path { stroke: var(--accent); }
+
+.life { stroke: var(--edge); stroke-width: 1; stroke-dasharray: 4 5; }
+.act rect { fill: var(--cb); stroke: var(--c); stroke-width: 1.1; }
+.msg { cursor: pointer; outline: none; }
+.msg, .frame, .ftag, .note, .act, .gap, .divg { transition: opacity .18s; }
+.msg rect.hit { fill: transparent; }
+.msg:hover rect.hit { fill: var(--accent-bg); fill-opacity: .55; }
+.msg .ln { fill: none; stroke: var(--fg); stroke-opacity: .72; stroke-width: 1.4; }
+.msg.return .ln { stroke-dasharray: 6 4; }
+.msg.stream .ln { stroke-dasharray: 1.5 5; stroke-linecap: round; stroke-width: 2.4; }
+.msg .hd { fill: var(--fg); stroke: none; }
+.msg .hd.open { fill: none; stroke: var(--fg); stroke-width: 1.4; stroke-linejoin: round; }
+.msg .lost { fill: none; stroke: var(--exit); stroke-width: 2; }
+.msg .lb { font-family: var(--font-mono); font-size: 12px; fill: var(--fg); }
+.msg .sb { font-size: 11px; fill: var(--muted); }
+.msg rect.bg { fill: var(--surface); fill-opacity: .9; }
+.msg .num circle { fill: var(--surface); stroke: var(--fg); stroke-opacity: .45; stroke-width: 1.1; }
+.msg .num text { font-family: var(--font-mono); font-size: 10px; font-weight: 600; fill: var(--fg); }
+.msg .sees { fill: var(--human); stroke: var(--surface); stroke-width: 1.2; }
+.msg.error .ln, .msg.error .hd.open { stroke: var(--exit); stroke-opacity: 1; }
+.msg.error .hd:not(.open) { fill: var(--exit); }
+.msg.error .lb { fill: var(--exit); }
+.msg.error .num circle { stroke: var(--exit); stroke-opacity: 1; }
+.msg.hot .ln, .msg.now .ln, .msg.sel .ln { stroke: var(--accent); stroke-opacity: 1; stroke-width: 2.2; }
+.msg.stream.hot .ln, .msg.stream.now .ln, .msg.stream.sel .ln { stroke-width: 3; }
+.msg.hot .hd.open, .msg.now .hd.open, .msg.sel .hd.open { stroke: var(--accent); }
+.msg.hot .hd:not(.open), .msg.now .hd:not(.open), .msg.sel .hd:not(.open) { fill: var(--accent); }
+.msg.now .num circle, .msg.sel .num circle { fill: var(--accent); stroke: var(--accent); stroke-opacity: 1; }
+.msg.now .num text, .msg.sel .num text { fill: #ffffff; }
+.msg.now .lb, .msg.sel .lb { font-weight: 700; }
+.msg.past .ln { stroke: var(--accent); stroke-opacity: .6; }
+.msg.past .hd.open { stroke: var(--accent); }
+.msg.past .hd:not(.open) { fill: var(--accent); }
+.msg.past .num circle { stroke: var(--accent); stroke-opacity: .8; }
+.dim .msg:not(.hot) { opacity: .2; }
+.dim .frame, .dim .ftag, .dim .note, .dim .act, .dim .gap, .dim .divg { opacity: .4; }
+.stepping .future { opacity: .13; }
+.frame rect.fb { fill: none; stroke: var(--edge); stroke-width: 1.2; }
+.frame line.dv { stroke: var(--edge); stroke-width: 1.1; stroke-dasharray: 5 4; }
+.frame.tx rect.fb { fill: var(--py-bg); fill-opacity: .6; stroke: none; }
+.frame.tx rect.rail { fill: var(--py); }
+.frame.tx rect.hold { fill: var(--py); fill-opacity: .2; }
+.frame.tx line.cm { stroke: var(--py); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.frame.tx.rollback line.cm { stroke: var(--exit); }
+.ftag rect { fill: var(--seg); }
+.ftag rect.plain { fill: var(--surface); fill-opacity: .92; }
+.ftag text.k { font-size: 10px; font-weight: 700; letter-spacing: .07em; fill: var(--fg); }
+.ftag text.c { font-size: 11.5px; fill: var(--muted); }
+.ftag.tx rect.cmr { fill: var(--py); }
+.ftag.tx text.k { fill: var(--surface); }
+.ftag.tx text.c { fill: var(--py); font-weight: 600; }
+.ftag.tx.rollback text.cc { fill: var(--exit); }
+.note rect { fill: var(--io-bg); }
+.note path { fill: var(--io); fill-opacity: .35; }
+.note text { font-size: 12px; fill: var(--fg); }
+.gap { cursor: pointer; }
+.gap rect { fill: var(--seg); }
+.gap text { font-size: 11px; fill: var(--muted); font-style: italic; }
+.gap:hover text { fill: var(--accent); }
+.divg line { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 2 4; }
+.divg rect { fill: var(--accent-bg); }
+.divg text { font-size: 11px; font-weight: 600; fill: var(--accent); }
+
+.panel { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: max(12px, env(safe-area-inset-top, 0px)); max-height: calc(100vh - 24px); overflow: auto; min-width: 0; }
+@media (max-width: 980px) { .panel { position: static; max-height: none; } }
+.kindrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; color: var(--muted); background: var(--bg); }
+.chip.grp { color: var(--c); background: var(--cb); }
+.chip.io { color: var(--io); background: var(--io-bg); }
+.chip.err { color: var(--exit); background: var(--exit-bg); }
+.chip.ref { font-family: var(--font-mono); font-weight: 500; }
+button.chip { font: inherit; font-size: 11.5px; font-weight: 600; border: 0; cursor: pointer; color: var(--accent); background: var(--accent-bg); }
+button.chip:hover { text-decoration: underline; }
+.xlinks { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.xlinks li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.xlinks .xk { color: var(--faint); font-size: 12px; }
+.xlinks .xn { color: var(--muted); }
+.chip.k { font-family: var(--font-mono); font-size: 10px; padding: 0 6px; margin-left: 4px; }
+.panel h3 { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.panel h3.mono { font-family: var(--font-mono); font-size: 18px; }
+.desc { color: var(--muted); font-size: 14px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; margin: 0; }
+.facts dt { color: var(--faint); }
+.facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.sec { display: flex; flex-direction: column; gap: 8px; }
+details.sec { display: block; }
+details.sec > * + * { margin-top: 8px; }
+details.sec > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::before { content: "▸"; font-size: 11px; color: var(--faint); width: 10px; }
+details.sec[open] > summary::before { content: "▾"; }
+details.sec > summary:hover h4 { color: var(--fg); }
+.bcard > h3[role="button"] { cursor: pointer; }
+.bcard > h3[role="button"]::before { content: "▾"; font-size: 13px; color: var(--faint); margin-right: 8px; }
+.bcard.closed > h3[role="button"]::before { content: "▸"; }
+.bcard.closed > :not(h3) { display: none; }
+.build-head .tool { margin-top: 10px; }
+.sec h4 { margin: 0; font-size: 13px; letter-spacing: -.005em; color: var(--muted); font-weight: 600; }
+.toollist { display: flex; flex-direction: column; gap: 6px; }
+.toollist button { text-align: left; font: inherit; color: inherit; background: var(--bg); border: 0; border-radius: 12px; padding: 10px 13px; transition: background .15s; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.toollist button:hover { background: var(--accent-bg); }
+.toollist .tn { font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); font-weight: 500; overflow-wrap: anywhere; }
+.toollist .tn.plainname { font-family: var(--font-body); font-weight: 600; font-size: 14px; }
+.toollist .td { font-size: 13px; color: var(--muted); }
+.note-p { font-size: 12px; color: var(--faint); }
+.cta { font: inherit; font-size: 13.5px; font-weight: 500; color: var(--accent); background: none; border: 0; border-radius: 999px; padding: 4px 0; cursor: pointer; align-self: flex-start; }
+.cta::before { content: "‹ "; }
+.cta.fwd::before { content: ""; }
+.cta:hover { text-decoration: underline; }
+ul.plain { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--bg); border: 0; border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+.foot { font-size: 12.5px; color: var(--faint); max-width: 100ch; }
+.example { background: var(--bg); border: 0; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.example b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.example.screen { background: var(--human-bg); }
+.example.screen b { color: var(--human); }
+.srcs { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.srcs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 9px 12px; border-left: 3px solid var(--line); background: var(--bg); border-radius: 4px 12px 12px 4px; font-size: 13px; }
+.srcs li.t0 { border-left-color: var(--io); }
+.srcs li.t1 { border-left-color: var(--agent); }
+.srcs li.t2 { border-left-color: var(--py); }
+.srcs li.t3 { border-left-color: var(--svc); }
+.srcs li.t4 { border-left-color: var(--human); }
+.srcs li.t5 { border-left-color: var(--faint); }
+.srcs .sd { font-weight: 600; }
+.srcs .sw { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.srcs .ss { color: var(--muted); }
+.steps { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.steps button { width: 100%; text-align: left; font: inherit; color: inherit; background: var(--bg); border: 1px solid transparent; border-radius: 12px; padding: 9px 13px; cursor: pointer; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+.steps button:hover { background: var(--accent-bg); }
+.steps button.err .st { color: var(--exit); }
+.steps .sn { grid-row: span 2; font-family: var(--font-mono); font-size: 12px; color: var(--accent); padding-top: 2px; min-width: 18px; }
+.steps .st { font-family: var(--font-mono); font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
+.steps .ss { font-size: 12.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="meta-eyebrow"></div>
+      <h1 id="meta-title"></h1>
+      <p class="lede" id="meta-lede"></p>
+    </div>
+    <div class="topright">
+      <div class="layers" id="theme" role="group" aria-label="Colour theme"></div>
+      <p class="draft" id="meta-status"></p>
+    </div>
+  </div>
+  <p class="dataerr" id="dataerr" role="alert" hidden></p>
+
+  <div class="stats" id="stats" aria-label="The design in numbers"></div>
+
+  <div class="bar">
+    <div class="layers" id="layers" role="group" aria-label="Which scenario to draw"></div>
+    <span class="barlabel">Messages</span>
+    <div class="layers" id="cols" role="group" aria-label="How much of each message to draw"></div>
+    <label class="find"><input type="search" id="find" placeholder="Find a message or a participant" aria-label="Find a message or a participant"><span id="findn"></span></label>
+  </div>
+
+  <div class="stage">
+    <section class="canvas">
+      <div class="canvas-head">
+        <div><h2 id="vtitle"></h2><p id="vsub"></p></div>
+        <div class="tools">
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button type="button" id="zout" aria-label="Zoom out">−</button>
+            <span class="zl" id="zlabel">Fit</span>
+            <button type="button" id="zin" aria-label="Zoom in">+</button>
+            <button type="button" id="zfit">Fit</button>
+            <button type="button" id="zfull">100%</button>
+          </div>
+          <button type="button" class="tool" id="foldall">Fold groups</button>
+          <button type="button" class="tool" id="lgtoggle" aria-expanded="false">Legend</button>
+          <button type="button" class="tool" id="ptoggle" aria-pressed="false">Hide details</button>
+          <button type="button" class="tool" id="fstoggle" aria-pressed="false">Full screen</button>
+        </div>
+        <div class="legend" id="legend" hidden></div>
+      </div>
+      <div class="stepbar">
+        <div class="zoom" role="group" aria-label="Step through the scenario">
+          <button type="button" id="sprev" aria-label="Previous message">‹ Previous</button>
+          <button type="button" id="splay" aria-pressed="false">Play</button>
+          <button type="button" id="snext" aria-label="Next message">Next ›</button>
+          <span class="zl" id="slabel"></span>
+          <button type="button" id="sall">Show all</button>
+        </div>
+        <input type="range" id="sscrub" min="0" max="1" step="1" value="0" aria-label="Move through the scenario">
+        <span class="stepcap" id="scap"></span>
+        <span class="onscreen" id="sscreen" hidden></span>
+        <button type="button" class="onlychip" id="sonly" hidden></button>
+      </div>
+      <div class="scroll" id="scroller"><div class="sheet" id="sheet">
+        <div class="heads" id="heads"><svg class="headsvg" id="hsvg" role="group" aria-label="Participants"></svg></div>
+        <svg class="diagram" id="svg" role="img"></svg>
+      </div></div>
+    </section>
+    <aside class="panel" id="panel" aria-label="Details" aria-live="polite"></aside>
+  </div>
+
+  <section class="build" aria-labelledby="glanceh">
+    <div class="build-head">
+      <div class="eyebrow">Every scenario, every call</div>
+      <h2 id="glanceh">The design at a glance</h2>
+      <p class="lede">Drawn from the design data. Select a name to see it in the diagram.</p>
+    </div>
+    <div class="bgrid">
+      <article class="bcard wide"><h3>Scenarios</h3><div class="tablewrap" id="glance"></div></article>
+      <article class="bcard wide"><h3>Calls between participants</h3><p class="desc">Every distinct call, with what it waits for and what makes sending it again safe. An empty cell is something the design does not say.</p><div class="tablewrap" id="calls"></div></article>
+    </div>
+  </section>
+
+  <section class="build" aria-labelledby="buildh">
+    <div class="build-head">
+      <div class="eyebrow">Read from the code</div>
+      <h2 id="buildh">What to settle</h2>
+      <p class="lede">Where the code of this made-up pull request differs from the agreed design.</p>
+    </div>
+    <div class="bgrid">
+      <article class="bcard wide">
+        <h3>Differences found</h3>
+        <div class="tablewrap"><table class="rules">
+          <thead><tr><th>Where</th><th>The code says</th><th>The design says</th><th>Who decides</th></tr></thead>
+          <tbody>
+            <tr><td><code>POST /claims</code></td><td>Saves every request</td><td>One claim for each idempotency key</td><td>The team, before the merge</td></tr>
+            <tr><td><code>submit_claim</code></td><td>Never looks at the user</td><td>The policy belongs to the customer</td><td>The team, before the merge</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+    </div>
+  </section>
+
+  <p class="foot" id="meta-foot"></p>
+</div>
+
+<script type="application/json" id="design-data">
+{
+ "meta": {
+  "kind": "request-flow",
+  "eyebrow": "Example with made-up data",
+  "title": "Submit a claim",
+  "lede": "How a claim travels from the confirmation screen to the claims table, as pull request 128 builds it.",
+  "status": {
+   "label": "As built",
+   "text": "Read from the code of pull request 128"
+  },
+  "foot": "Made-up example, drawn with the Technical Design Kit."
+ },
+ "docs": {
+  "code": "Code of PR 128",
+  "story": "Story 2.7"
+ },
+ "groups": [
+  {
+   "id": "api",
+   "label": "Claims service",
+   "desc": "One FastAPI service."
+  }
+ ],
+ "participants": {
+  "customer": {
+   "name": "Customer",
+   "kind": "person",
+   "oneLine": "The person who reports what happened"
+  },
+  "screen": {
+   "name": "ConfirmClaim",
+   "kind": "client",
+   "oneLine": "The confirmation screen in the web app",
+   "sources": [
+    {
+     "doc": "code",
+     "where": "web/claims/ConfirmClaim.tsx",
+     "says": "Sends the claim on Submit"
+    }
+   ]
+  },
+  "route": {
+   "name": "claims/router.py",
+   "kind": "service",
+   "oneLine": "Receives the claim and checks its shape",
+   "group": "api",
+   "sources": [
+    {
+     "doc": "code",
+     "where": "claims/router.py · create_claim",
+     "says": "Loads the user, and passes on only the request"
+    }
+   ]
+  },
+  "submit": {
+   "name": "submit_claim",
+   "kind": "service",
+   "oneLine": "Lists the steps",
+   "group": "api",
+   "sources": [
+    {
+     "doc": "code",
+     "where": "claims/submit_claim.py",
+     "says": "find, check, save, notify"
+    }
+   ]
+  },
+  "table": {
+   "name": "claims",
+   "kind": "store",
+   "oneLine": "The claims table",
+   "sources": [
+    {
+     "doc": "code",
+     "where": "migrations/0042_claims.sql",
+     "says": "No unique key for a repeated request"
+    }
+   ]
+  },
+  "mail": {
+   "name": "Email service",
+   "kind": "external",
+   "oneLine": "Sends the confirmation email",
+   "sources": [
+    {
+     "doc": "code",
+     "where": "claims/notify.py",
+     "says": "Called after the claim is saved"
+    }
+   ]
+  }
+ },
+ "scenarios": [
+  {
+   "id": "covered",
+   "title": "A covered claim",
+   "kind": "main",
+   "example": "A water leak on 2 March, on policy P-104",
+   "trigger": "The customer presses Submit",
+   "outcome": "One claim is saved and the customer sees its number",
+   "steps": [
+    {
+     "from": "customer",
+     "to": "screen",
+     "kind": "async",
+     "label": "press Submit",
+     "sees": "The summary of the claim"
+    },
+    {
+     "from": "screen",
+     "to": "route",
+     "id": "post",
+     "label": "POST /claims",
+     "sends": [
+      "policy_id",
+      "incident"
+     ],
+     "protocol": "HTTPS",
+     "note": "No timeout and no idempotency key are set."
+    },
+    {
+     "from": "route",
+     "to": "submit",
+     "id": "run",
+     "label": "submit_claim(request)",
+     "sends": "The request, without the user",
+     "protocol": "Function call"
+    },
+    {
+     "frame": "tx",
+     "on": "submit",
+     "label": "Save the claim"
+    },
+    {
+     "from": "submit",
+     "to": "table",
+     "label": "INSERT claims",
+     "protocol": "SQL",
+     "returns": "The new row",
+     "idempotency": "None: a repeated request adds a second row"
+    },
+    {
+     "end": "tx",
+     "result": "commit",
+     "label": "The claim exists"
+    },
+    {
+     "from": "submit",
+     "to": "mail",
+     "kind": "async",
+     "label": "send confirmation",
+     "sends": "The claim number"
+    },
+    {
+     "from": "submit",
+     "to": "route",
+     "kind": "return",
+     "of": "run",
+     "label": "the claim"
+    },
+    {
+     "from": "route",
+     "to": "screen",
+     "kind": "return",
+     "of": "post",
+     "label": "201 Created",
+     "sends": "The claim",
+     "sees": "The claim number"
+    }
+   ]
+  },
+  {
+   "id": "refused",
+   "title": "Not covered",
+   "kind": "alternative",
+   "basedOn": "covered",
+   "example": "An incident after the policy ended",
+   "trigger": "The customer presses Submit",
+   "outcome": "Nothing is saved, and the customer reads why",
+   "steps": [
+    {
+     "from": "customer",
+     "to": "screen",
+     "kind": "async",
+     "label": "press Submit",
+     "sees": "The summary of the claim"
+    },
+    {
+     "from": "screen",
+     "to": "route",
+     "id": "post",
+     "label": "POST /claims",
+     "sends": [
+      "policy_id",
+      "incident"
+     ],
+     "protocol": "HTTPS",
+     "note": "No timeout and no idempotency key are set."
+    },
+    {
+     "from": "route",
+     "to": "submit",
+     "id": "run",
+     "label": "submit_claim(request)",
+     "sends": "The request, without the user",
+     "protocol": "Function call"
+    },
+    {
+     "from": "submit",
+     "to": "route",
+     "kind": "return",
+     "of": "run",
+     "label": "NotCovered",
+     "error": true
+    },
+    {
+     "from": "route",
+     "to": "screen",
+     "kind": "return",
+     "of": "post",
+     "label": "422 not covered",
+     "error": true,
+     "sees": "Why the policy does not cover it"
+    }
+   ]
+  },
+  {
+   "id": "twice",
+   "title": "Submit pressed twice",
+   "kind": "failure",
+   "basedOn": "covered",
+   "example": "The same claim, sent again while the first is on its way",
+   "trigger": "A second press on Submit",
+   "outcome": "Two claims for one incident",
+   "steps": [
+    {
+     "from": "customer",
+     "to": "screen",
+     "kind": "async",
+     "label": "press Submit",
+     "sees": "The summary of the claim"
+    },
+    {
+     "from": "screen",
+     "to": "route",
+     "id": "post1",
+     "label": "POST /claims",
+     "protocol": "HTTPS",
+     "returns": "201 Created"
+    },
+    {
+     "from": "route",
+     "to": "table",
+     "label": "INSERT claims",
+     "protocol": "SQL",
+     "returns": "Claim 1",
+     "idempotency": "None"
+    },
+    {
+     "from": "customer",
+     "to": "screen",
+     "kind": "async",
+     "label": "press Submit again",
+     "sees": "The same summary: nothing shows that it is busy"
+    },
+    {
+     "from": "screen",
+     "to": "route",
+     "id": "post2",
+     "label": "POST /claims again",
+     "protocol": "HTTPS",
+     "returns": "201 Created"
+    },
+    {
+     "from": "route",
+     "to": "table",
+     "label": "INSERT claims again",
+     "protocol": "SQL",
+     "returns": "Claim 2",
+     "idempotency": "None",
+     "sees": "A second claim number",
+     "note": "The design asked for an idempotency key here."
+    }
+   ]
+  }
+ ]
+}
+</script>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+
+  /* ---------- Content ---------- */
+  /* The design lives in the JSON block <script id="design-data"> above: edit it there, not here. */
+  var DATA, errors = [];
+  try { DATA = JSON.parse(document.getElementById("design-data").textContent); }
+  catch (err) { DATA = { meta: { title: "The design data does not parse" }, participants: {}, scenarios: [] }; errors.push("The design-data JSON block does not parse: " + err.message); }
+  var META = DATA.meta || {}, DOCS = DATA.docs || {}, PART = DATA.participants || {}, GROUPS = DATA.groups || [];
+  var SCEN = (DATA.scenarios || []).filter(function (s) { return s && s.id; }), DIAG = DATA.diagram || {};
+  var PIDS = Object.keys(PART), DOC_IDS = Object.keys(DOCS);
+  function warn(msg) { if (errors.indexOf(msg) < 0) { errors.push(msg); if (window.console) console.warn(msg); } }
+  var GROUP_BY_ID = {};
+  GROUPS.forEach(function (g) { GROUP_BY_ID[g.id] = g; });
+
+  var KIND_NAMES = { person: "Person", client: "Client", service: "Service", store: "Store", queue: "Queue", external: "Outside system" };
+  var MSG_KINDS = { sync: "Call · waits for the answer", async: "Sent · does not wait", "return": "Return", stream: "Stream · many messages, one connection" };
+  var SCEN_KINDS = { main: "Main path", alternative: "Alternative", failure: "Failure path" };
+  var FRAME_NAMES = { alt: "ALT", opt: "OPT", loop: "LOOP", par: "PAR", "break": "BREAK", critical: "CRITICAL", tx: "TRANSACTION" };
+  function kindOf(p) { return KIND_NAMES[p.kind] ? p.kind : "service"; }
+  function nameOf(id) { return PART[id] ? PART[id].name || id : id; }
+  function scenKind(sc) { return SCEN_KINDS[sc.kind] ? sc.kind : "main"; }
+  function scenById(id) { return SCEN.filter(function (s) { return s.id === id; })[0]; }
+  function text(v) { return v == null ? "" : Array.isArray(v) ? v.join(", ") : String(v); }
+
+  /* ---------- A scenario's steps are a flat list; the frames in it open and close ---------- */
+  function parseScenario(sc) {
+    var root = { branches: [{ items: [] }] }, stack = [root], n = 0, msgs = [], open = [], ids = {};
+    (sc.steps || []).forEach(function (s, i) {
+      if (!s || typeof s !== "object") return;
+      var top = stack[stack.length - 1], cur = top.branches[top.branches.length - 1].items, where = "Scenario " + sc.id + ", step " + (i + 1) + ": ";
+      if ("frame" in s) {
+        var f = { type: "frame", kind: FRAME_NAMES[s.frame] ? s.frame : "opt", s: s, branches: [{ label: s.label || "", items: [] }], depth: stack.length - 1 };
+        if (!FRAME_NAMES[s.frame]) warn(where + "frame " + s.frame + " is not a kind of frame");
+        if (f.kind === "tx" && s.on != null && !PART[s.on]) warn(where + "the transaction is on " + s.on + ", which is not in participants");
+        cur.push(f); stack.push(f);
+      } else if ("else" in s || "and" in s) {
+        if (stack.length < 2) warn(where + "a branch with no frame open");
+        else top.branches.push({ label: s["else"] || s.and || "", items: [] });
+      } else if ("end" in s) {
+        if (stack.length < 2) warn(where + "a frame closes that was never opened");
+        else { top.end = s; stack.pop(); }
+      } else if ("note" in s && s.from == null) {
+        cur.push({ type: "note", s: s });
+      } else {
+        if (!PART[s.from] || !PART[s.to]) { warn(where + "a message names " + (PART[s.from] ? s.to : s.from) + ", which is not in participants"); return; }
+        var m = { type: "msg", s: s, n: ++n, kind: MSG_KINDS[s.kind] ? s.kind : "sync", frames: stack.slice(1) };
+        if (s.id) ids[s.id] = m;
+        if (m.kind === "return") {
+          var at = -1;
+          for (var j = open.length - 1; j >= 0 && at < 0; j--) if (s.of ? open[j].s.id === s.of : open[j].s.to === s.from && open[j].s.from === s.to) at = j;
+          if (at < 0) warn(where + "a return with no call waiting for it");
+          else { m.call = open[at]; open[at].ret = m; open.splice(at, 1); }
+        } else if (m.kind === "sync" && s.returns == null && !s.lost && s.from !== s.to) open.push(m);
+        cur.push(m); msgs.push(m);
+      }
+    });
+    if (stack.length > 1) warn("Scenario " + sc.id + ": " + (stack.length - 1) + " frame" + (stack.length > 2 ? "s are" : " is") + " never closed");
+    sc._root = root; sc._msgs = msgs;
+    sc._parts = Array.isArray(sc.participants) ? sc.participants.filter(function (p) { return PART[p]; }) : null;
+    if (!sc._parts) {
+      var used = {};
+      msgs.forEach(function (m) { used[m.s.from] = used[m.s.to] = true; });
+      (sc.steps || []).forEach(function (s) { if (s && s.frame === "tx" && PART[s.on]) used[s.on] = true; });
+      sc._parts = PIDS.filter(function (p) { return used[p]; });
+    }
+  }
+  SCEN.forEach(parseScenario);
+  /* how far a scenario runs exactly like the one it is based on */
+  SCEN.forEach(function (sc) {
+    var base = sc.basedOn ? scenById(sc.basedOn) : null, p = 0;
+    if (sc.basedOn && !base) warn("Scenario " + sc.id + " is based on " + sc.basedOn + ", which is not a scenario");
+    if (base && base !== sc) {
+      while (p < sc._msgs.length && p < base._msgs.length && ["from", "to", "label"].every(function (k) { return sc._msgs[p].s[k] === base._msgs[p].s[k]; }) && sc._msgs[p].kind === base._msgs[p].kind && !sc._msgs[p].s.lost === !base._msgs[p].s.lost) p++;
+      sc._base = base; sc._same = p;
+    }
+  });
+
+  /* ---------- Header ---------- */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  /* Text from the data is escaped; `backticks` become <code>. */
+  function fmt(s) { return esc(text(s)).replace(/`([^`]+)`/g, "<code>$1</code>"); }
+  function plain(s) { return text(s).replace(/`/g, ""); }
+  document.getElementById("meta-eyebrow").textContent = META.eyebrow || "";
+  document.getElementById("meta-title").textContent = META.title || "";
+  document.getElementById("meta-lede").innerHTML = fmt(META.lede || "");
+  document.getElementById("meta-foot").innerHTML = fmt(META.foot || "");
+  if (META.title) document.title = META.title;
+  if (META.status) document.getElementById("meta-status").innerHTML = '<span class="chip io">' + esc(META.status.label) + "</span><span>" + fmt(META.status.text) + "</span>";
+
+  /* ---------- The numbers ---------- */
+  function plural(n, one, many) { return n === 1 ? one : many; }
+  function frameCount(sc, kind) { return (sc.steps || []).filter(function (s) { return s && s.frame === kind; }).length; }
+  function failing(sc) { return scenKind(sc) === "failure" || sc._msgs.some(function (m) { return m.s.error || m.s.lost; }); }
+  (function () {
+    var all = [], tiles = [];
+    SCEN.forEach(function (sc) { all = all.concat(sc._msgs); });
+    function count(fn) { return all.filter(fn).length; }
+    var fail = SCEN.filter(failing).length, tx = SCEN.reduce(function (s, sc) { return s + frameCount(sc, "tx"); }, 0);
+    var late = count(function (m) { return m.kind === "async" || m.kind === "stream"; }), tmo = count(function (m) { return m.s.timeout; }), rty = count(function (m) { return m.s.retry; });
+    tiles.push([PIDS.length, plural(PIDS.length, "participant", "participants")]);
+    if (GROUPS.length) tiles.push([GROUPS.length, plural(GROUPS.length, "group", "groups")]);
+    tiles.push([SCEN.length, plural(SCEN.length, "scenario", "scenarios")]);
+    tiles.push([fail, plural(fail, "failure path", "failure paths")]);
+    tiles.push([all.length, plural(all.length, "message", "messages")]);
+    if (late) tiles.push([late, "not waited for"]);
+    tiles.push([tx, plural(tx, "transaction", "transactions")]);
+    tiles.push([tmo, plural(tmo, "call with a timeout", "calls with a timeout")]);
+    tiles.push([rty, plural(rty, "call sent again on failure", "calls sent again on failure")]);
+    document.getElementById("stats").innerHTML = tiles.map(function (t) { return '<div class="stat"><b>' + t[0] + "</b><span>" + esc(t[1]) + "</span></div>"; }).join("");
+  })();
+
+  /* ---------- State ---------- */
+  var svg = document.getElementById("svg"), hsvg = document.getElementById("hsvg");
+  var panel = document.getElementById("panel");
+  var state = {
+    scen: scenById(DIAG.start) ? DIAG.start : (SCEN[0] || {}).id,  /* the scenario drawn */
+    detail: ["full", "labels", "calls"].indexOf(DIAG.detail) >= 0 ? DIAG.detail : "full",  /* full, labels, or calls (no returns) */
+    sel: null,                                     /* "m:<number>", "p:<participant id>" or "g:<group id>" */
+    step: 0,                                       /* 0: the whole scenario; k: stepping, at the k-th message drawn */
+    only: null,                                    /* a lifeline: draw only its messages */
+    fold: {},                                      /* group id -> true: drawn as one lifeline */
+    closed: {},                                    /* panel sections the reader closed, by title */
+    q: "",                                         /* the search box */
+    v: null
+  };
+  (DIAG.fold || []).forEach(function (g) { if (GROUP_BY_ID[g]) state.fold[g] = true; });
+  function cur() { return scenById(state.scen) || { id: "", title: "No scenario", steps: [], _msgs: [], _parts: [], _root: { branches: [{ items: [] }] } }; }
+  function msgByN(n) { return cur()._msgs[n - 1]; }
+
+  /* ---------- Measuring text, so columns are as wide as their labels need ---------- */
+  var ctx2d = null, FONTS = {};
+  try {
+    ctx2d = document.createElement("canvas").getContext("2d");
+    var cs = window.getComputedStyle(document.documentElement);
+    FONTS.mono = cs.getPropertyValue("--font-mono") || "monospace"; FONTS.body = cs.getPropertyValue("--font-body") || "sans-serif";
+  } catch (err) { ctx2d = null; }
+  function tw(s, size, mono, bold) {
+    s = String(s);
+    if (!ctx2d) return s.length * size * (mono ? 0.62 : 0.54);
+    ctx2d.font = (bold ? "600 " : "") + size + "px " + (mono ? FONTS.mono : FONTS.body);
+    return ctx2d.measureText(s).width;
+  }
+  function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  function wrap(s, width, size) {
+    var words = String(s).split(/\s+/), lines = [], line = "";
+    words.forEach(function (w) {
+      var t = line ? line + " " + w : w;
+      if (line && tw(t, size) > width) { lines.push(line); line = w; } else line = t;
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  /* ---------- Layout: one column per lifeline, one row per step ---------- */
+  function colOf(pid) { var g = PART[pid] && PART[pid].group; return g && GROUP_BY_ID[g] && state.fold[g] ? "group:" + g : pid; }
+  /* show: drawn. fold: inside a folded group. ret: a return, when returns are hidden. hide: filtered out */
+  function visibility(m) {
+    var a = colOf(m.s.from), b = colOf(m.s.to);
+    if (a === b && a.indexOf("group:") === 0) return state.only && state.only !== a ? "hide" : "fold";
+    if (state.only && a !== state.only && b !== state.only) return "hide";
+    if (state.detail === "calls" && m.kind === "return" && !m.s.error && !m.s.lost) return "ret";
+    return "show";
+  }
+  function subText(m) {
+    var s = m.s, bits = [];
+    if (s.protocol) bits.push(s.protocol);
+    if (s.sends != null) bits.push(plain(s.sends));
+    if (s.returns != null) bits.push("⇠ " + plain(s.returns));
+    if (s.timeout) bits.push("timeout " + plain(s.timeout));
+    if (s.retry) bits.push("retried");
+    return clip(bits.join(" · "), 46);
+  }
+  function hasVisible(f) {
+    return f.branches.some(function (b) { return b.items.some(function (it) {
+      return it.type === "msg" ? ["show", "fold"].indexOf(visibility(it)) >= 0 : it.type === "frame" ? hasVisible(it) : !state.only;
+    }); });
+  }
+  function buildView() {
+    var sc = cur(), full = state.detail === "full";
+    var v = { sc: sc, msgs: [], frames: [], notes: [], gaps: [], bars: [], div: null };
+    var shown = sc._msgs.filter(function (m) { return visibility(m) === "show"; });
+    /* columns: the scenario's participants, a folded group once; when filtering, only the lifelines still spoken to */
+    var touched = {}, ids = [];
+    shown.forEach(function (m) { touched[colOf(m.s.from)] = touched[colOf(m.s.to)] = true; });
+    sc._parts.forEach(function (p) { var c = colOf(p); if (ids.indexOf(c) < 0 && (!state.only || touched[c] || c === state.only)) ids.push(c); });
+    v.cols = ids.map(function (id) {
+      var g = id.indexOf("group:") === 0 ? GROUP_BY_ID[id.slice(6)] : null, p = PART[id];
+      var c = { id: id, group: g, p: p, name: g ? g.label : p.name || id };
+      c.members = g ? sc._parts.filter(function (x) { return PART[x].group === g.id; }) : [id];
+      c.kicker = g ? "Group · " + c.members.length + " inside" : KIND_NAMES[kindOf(p)];
+      c.cls = g ? "k-group" : "k-" + kindOf(p);
+      c.w = Math.round(Math.max(96, Math.min(230, Math.max(tw(c.name, 13, true, true) + (g ? 52 : 28), tw(c.kicker.toUpperCase(), 9.5, false, true) * 1.1 + 28))));
+      return c;
+    });
+    var ix = {};
+    v.cols.forEach(function (c, i) { ix[c.id] = i; });
+    /* gaps between columns: wide enough for the heads, then for the labels that run between them, up to a limit:
+       a longer label lies over the lifelines beside it, which costs nothing since every message has its own row */
+    var gap = [];
+    for (var i = 0; i < v.cols.length - 1; i++) gap.push(Math.max(128, (v.cols[i].w + v.cols[i + 1].w) / 2 + 22));
+    var tail = 0;
+    shown.map(function (m) {
+      var a = ix[colOf(m.s.from)], b = ix[colOf(m.s.to)], label = clip(plain(m.s.label || ""), 42), sub = full ? subText(m) : "";
+      m._label = label; m._sub = sub;
+      return { a: Math.min(a, b), b: Math.max(a, b), need: Math.min(196 * Math.max(1, Math.abs(a - b)), Math.max(tw(label, 12, true), tw(sub, 11)) + (a === b ? 76 : 66)) };
+    }).sort(function (x, y) { return (x.b - x.a) - (y.b - y.a); }).forEach(function (r) {
+      if (r.a === r.b) { if (r.a < gap.length) gap[r.a] = Math.max(gap[r.a], r.need); else tail = Math.max(tail, r.need); return; }
+      var have = 0;
+      for (var i = r.a; i < r.b; i++) have += gap[i];
+      if (r.need > have) for (var j = r.a; j < r.b; j++) gap[j] += (r.need - have) / (r.b - r.a);
+    });
+    var x = 0;
+    v.cols.forEach(function (c, i) { c.x = Math.round(x); x += gap[i] || 0; });
+    v.x = {};
+    v.cols.forEach(function (c) { v.x[c.id] = c.x; });
+
+    var y = 20, k = 0, pending = null, openBars = [];
+    var all = { l: v.cols.length ? -v.cols[0].w / 2 : 0, r: v.cols.length ? v.cols[v.cols.length - 1].x + Math.max(v.cols[v.cols.length - 1].w / 2, tail) : 300 };
+    function depthOn(col) { return openBars.filter(function (b) { return b.col === col; }).length; }
+    function closeBar(ret, yy) {
+      for (var i = openBars.length - 1; i >= 0; i--) if (openBars[i].m === ret.call) { var b = openBars.splice(i, 1)[0]; b.y1 = yy; v.bars.push(b); return; }
+    }
+    function flushGap(acc) {
+      if (!pending) return;
+      var gx = v.x[pending.col];
+      v.gaps.push({ col: pending.col, x: gx, y: y + 12, count: pending.count, k: k + 1 });
+      acc.l = Math.min(acc.l, gx - 80); acc.r = Math.max(acc.r, gx + 80);
+      y += 26; pending = null;
+    }
+    function place(items, acc, depth) {
+      items.forEach(function (it) {
+        if (it.type === "msg") {
+          var vis = visibility(it);
+          if (vis === "fold") { var c = colOf(it.s.from); if (pending && pending.col !== c) flushGap(acc); pending = pending || { col: c, count: 0 }; pending.count++; return; }
+          if (vis === "hide") return;
+          if (vis === "ret") { closeBar(it, y - 6); return; }
+          flushGap(acc);
+          k++;
+          var ca = colOf(it.s.from), cb = colOf(it.s.to), a = v.x[ca], b = v.x[cb], self = ca === cb;
+          var d = { m: it, k: k, y: y, a: a, b: b, ca: ca, cb: cb, self: self, label: it._label, sub: it._sub };
+          d.h = self ? 50 : d.sub ? 54 : 42;
+          d.ly = self ? y + 16 : y + 28;
+          if (sc._base && sc._same > 0 && it.n > sc._same && !v.div) { v.div = { y: y + 2, k: k }; d.y = y += 22; d.ly += 22; }
+          v.msgs.push(d);
+          if (it.kind === "return") closeBar(it, d.ly);
+          else if (it.kind === "sync" && !it.s.lost && !self) {
+            var bar = { m: it, col: cb, y0: d.ly, depth: depthOn(cb), k: k };
+            if (it.s.returns != null || !it.ret) { bar.y1 = y + d.h - 8; v.bars.push(bar); }
+            else openBars.push(bar);
+          }
+          var lw = Math.max(tw(d.label, 12, true), tw(d.sub, 11));
+          if (self) { acc.l = Math.min(acc.l, a - 34); acc.r = Math.max(acc.r, a + 62 + lw); }
+          else { acc.l = Math.min(acc.l, Math.min(a, b) - 34, (a + b) / 2 - lw / 2 - 12); acc.r = Math.max(acc.r, Math.max(a, b) + 34, (a + b) / 2 + lw / 2 + 12); }
+          y += d.h;
+        } else if (it.type === "note") {
+          if (state.only) return;
+          flushGap(acc);
+          var over = (Array.isArray(it.s.over) ? it.s.over : it.s.over != null ? [it.s.over] : sc._parts).map(colOf).filter(function (c) { return v.x[c] != null; });
+          if (!over.length) over = v.cols.map(function (c) { return c.id; });
+          var xs = over.map(function (c) { return v.x[c]; }), l = Math.min.apply(null, xs), r = Math.max.apply(null, xs);
+          var lines = wrap(plain(it.s.note), Math.max(190, r - l + 110), 12);
+          var w = Math.max.apply(null, lines.map(function (t) { return tw(t, 12); })) + 26, cx = (l + r) / 2;
+          var nt = { lines: lines, x: cx - w / 2, w: w, y: y + 4, h: lines.length * 17 + 14, k: k + 1 };
+          v.notes.push(nt);
+          acc.l = Math.min(acc.l, nt.x - 8); acc.r = Math.max(acc.r, nt.x + w + 8);
+          y += nt.h + 12;
+        } else if (it.type === "frame") {
+          if (!hasVisible(it)) return;
+          flushGap(acc);
+          var tx = it.kind === "tx";
+          var fr = { f: it, kind: it.kind, y0: y, l: 1e9, r: -1e9, divs: [], k: k + 1, depth: depth, label: clip(plain(it.branches[0].label), 70) };
+          y += 30;
+          it.branches.forEach(function (b, bi) {
+            if (bi) { flushGap(fr); fr.divs.push({ y: y + 2, label: clip(plain(b.label), 70) }); y += 28; }
+            place(b.items, fr, depth + 1);
+          });
+          flushGap(fr);
+          if (tx) {
+            var on = it.s.on != null ? colOf(it.s.on) : null, end = it.end || {};
+            if (on && v.x[on] != null) { fr.on = v.x[on]; fr.l = Math.min(fr.l, fr.on - 34); fr.r = Math.max(fr.r, fr.on + 34); }
+            fr.rollback = end.result === "rollback";
+            fr.commit = (fr.rollback ? "↺ rolls back" : "✓ commits") + (end.label ? " · " + clip(plain(end.label), 60) : "");
+            fr.yc = y + 6; y += 30;
+          } else y += 8;
+          if (fr.l > fr.r) { fr.l = all.l; fr.r = all.l + 200; }
+          fr.tag = FRAME_NAMES[it.kind];
+          fr.tagW = tw(fr.tag, 10, false, true) * 1.12 + 16;
+          var need = fr.tagW + tw(fr.label, 11.5) + 26;
+          fr.divs.forEach(function (dv) { need = Math.max(need, tw((it.kind === "par" ? "and" : "else") + " · " + dv.label, 11.5) + 30); });
+          if (fr.commit) need = Math.max(need, tw(fr.commit, 11.5) + 40);
+          if (fr.r - fr.l < need) fr.r = fr.l + need;
+          fr.y1 = y; y += 10;
+          acc.l = Math.min(acc.l, fr.l - 10); acc.r = Math.max(acc.r, fr.r + 10);
+          v.frames.push(fr);
+        }
+      });
+    }
+    place(sc._root.branches[0].items, all, 0);
+    flushGap(all);
+    openBars.forEach(function (b) { if (b.y1 == null) b.y1 = y; v.bars.push(b); });
+    v.frames.sort(function (a, b) { return a.depth - b.depth; });
+    v.n = k;
+    v.x0 = Math.floor(all.l - 22); v.W = Math.ceil(all.r + 22 - v.x0); v.H = y + 26;
+    v.grouped = v.cols.some(function (c) { return c.group || (c.p && c.p.group && GROUP_BY_ID[c.p.group]); });
+    v.HH = (v.grouped ? 26 : 0) + 66;
+    return v;
+  }
+
+  /* ---------- Rendering ---------- */
+  function el(tag, attrs, parent) {
+    var x = document.createElementNS(NS, tag);
+    for (var k in attrs) x.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(x);
+    return x;
+  }
+  function key(g, fn) { g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); }
+  function barAt(v, col, y) { return v.bars.some(function (b) { return b.col === col && b.y0 <= y + 0.5 && b.y1 >= y - 0.5; }); }
+  function arrowHead(g, x, y, dir, open, twice) {
+    var d = "M" + (x - dir * 9) + "," + (y - 4.6) + " L" + x + "," + y + " L" + (x - dir * 9) + "," + (y + 4.6);
+    if (twice) d += " M" + (x - dir * 15) + "," + (y - 4.6) + " L" + (x - dir * 6) + "," + y + " L" + (x - dir * 15) + "," + (y + 4.6);
+    el("path", { d: open ? d : d + " Z", class: "hd" + (open ? " open" : "") }, g);
+  }
+
+  function renderHeads(v) {
+    hsvg.innerHTML = "";
+    hsvg.setAttribute("viewBox", v.x0 + " 0 " + v.W + " " + v.HH);
+    var top = v.grouped ? 26 : 0;
+    /* a bracket over each run of lifelines that belong to one group: select it to fold them into one */
+    var run = null, runs = [];
+    v.cols.forEach(function (c) {
+      var g = !c.group && c.p.group && GROUP_BY_ID[c.p.group] ? c.p.group : null;
+      if (run && run.g === g && g) run.b = c; else { run = g ? { g: g, a: c, b: c } : null; if (run) runs.push(run); }
+    });
+    runs.forEach(function (r) {
+      var l = r.a.x - r.a.w / 2, rr = r.b.x + r.b.w / 2, label = "▾ " + GROUP_BY_ID[r.g].label, w = tw(label, 11, false, true) + 14, cx = (l + rr) / 2;
+      var g = el("g", { class: "grp", tabindex: "0", role: "button", "aria-label": "Fold " + GROUP_BY_ID[r.g].label + " into one lifeline" }, hsvg);
+      el("path", { d: "M" + l + ",22 V12 H" + rr + " V22" }, g);
+      el("rect", { x: cx - w / 2, y: 3, width: w, height: 18, rx: 9 }, g);
+      el("text", { x: cx, y: 16, "text-anchor": "middle" }, g).textContent = label;
+      el("title", {}, g).textContent = "Fold into one lifeline";
+      function fold() { toggleFold(r.g); }
+      g.addEventListener("click", fold); key(g, fold);
+    });
+    v.cols.forEach(function (c) {
+      var L = c.x - c.w / 2, sid = c.group ? "g:" + c.group.id : "p:" + c.id;
+      var g = el("g", { class: "head " + c.cls + (c.p && c.p.kind === "external" ? " external" : ""), tabindex: "0", role: "button", "data-col": c.id, "data-sel": sid, "aria-label": c.kicker + " " + c.name }, hsvg);
+      el("rect", { class: "box", x: L, y: top + 6, width: c.w, height: 50, rx: c.p && c.p.kind === "person" ? 25 : 12 }, g);
+      el("text", { x: c.x, y: top + 24, class: "kind", "text-anchor": "middle" }, g).textContent = c.kicker;
+      el("text", { x: c.group ? c.x - 8 : c.x, y: top + 43, class: "title", "text-anchor": "middle" }, g).textContent = clip(c.name, 26);
+      if (c.group) {
+        var fh = el("rect", { class: "foldhit", x: L + c.w - 30, y: top + 26, width: 26, height: 26, rx: 6 }, g);
+        el("title", {}, fh).textContent = "Show its lifelines";
+        el("text", { x: L + c.w - 17, y: top + 44, class: "fold", "text-anchor": "middle", "pointer-events": "none" }, g).textContent = "▸";
+        fh.addEventListener("click", function (ev) { ev.stopPropagation(); toggleFold(c.group.id); });
+      }
+      function pick() { select(state.sel === sid ? null : sid); }
+      g.addEventListener("click", pick); key(g, pick);
+      g.addEventListener("dblclick", function () { if (c.group) toggleFold(c.group.id); else if (c.p.group && GROUP_BY_ID[c.p.group]) toggleFold(c.p.group); });
+    });
+  }
+
+  function render() {
+    var v = buildView(), sc = v.sc;
+    state.v = v;
+    if (state.step > v.n) state.step = v.n;
+    svg.innerHTML = "";
+    svg.setAttribute("viewBox", v.x0 + " 0 " + v.W + " " + v.H);
+    svg.setAttribute("aria-label", sc.title || "");
+    document.getElementById("vtitle").textContent = sc.title || "";
+    document.getElementById("vsub").textContent = plain(sc.example || sc.desc || "");
+    renderHeads(v);
+    renderLegend();
+
+    var defs = el("defs", {}, svg);
+    var pat = el("pattern", { id: "dots", width: "22", height: "22", patternUnits: "userSpaceOnUse" }, defs);
+    el("circle", { cx: "1.5", cy: "1.5", r: "1.2", style: "fill:var(--grid)" }, pat);
+    el("rect", { x: v.x0, y: 0, width: v.W, height: v.H, fill: "url(#dots)" }, svg);
+    var frameLayer = el("g", {}, svg), lifeLayer = el("g", {}, svg), barLayer = el("g", {}, svg), tagLayer = el("g", {}, svg), msgLayer = el("g", {}, svg), noteLayer = el("g", {}, svg);
+
+    v.frames.forEach(function (fr) {
+      var tx = fr.kind === "tx", cls = fr.kind + (fr.rollback ? " rollback" : "");
+      var g = el("g", { class: "frame " + cls, "data-k": fr.k }, frameLayer), t = el("g", { class: "ftag " + cls, "data-k": fr.k }, tagLayer);
+      el("rect", { class: "fb", x: fr.l, y: fr.y0, width: fr.r - fr.l, height: fr.y1 - fr.y0, rx: 9 }, g);
+      if (tx) {
+        el("rect", { class: "rail", x: fr.l, y: fr.y0, width: 4, height: fr.y1 - fr.y0, rx: 2 }, g);
+        if (fr.on != null) el("rect", { class: "hold", x: fr.on - 10, y: fr.y0 + 26, width: 20, height: fr.yc - fr.y0 - 16, rx: 4 }, g);
+        el("line", { class: "cm", x1: fr.l + 8, x2: fr.r - 6, y1: fr.yc + 10, y2: fr.yc + 10 }, g);
+        var cw = tw(fr.commit, 11.5) + 18;
+        el("rect", { class: "plain", x: fr.r - cw - 10, y: fr.yc, width: cw, height: 20, rx: 10 }, t);
+        el("text", { class: "c cc", x: fr.r - cw / 2 - 10, y: fr.yc + 14, "text-anchor": "middle" }, t).textContent = fr.commit;
+      }
+      el("rect", { class: "cmr", x: fr.l + (tx ? 8 : 0), y: fr.y0 + (tx ? 5 : 0), width: fr.tagW, height: 19, rx: tx ? 9.5 : 7 }, t);
+      el("text", { class: "k", x: fr.l + (tx ? 8 : 0) + fr.tagW / 2, y: fr.y0 + (tx ? 18.5 : 13.5), "text-anchor": "middle" }, t).textContent = fr.tag;
+      if (fr.label) {
+        var lx = fr.l + (tx ? 8 : 0) + fr.tagW + 8, lw = tw(fr.label, 11.5) + 8;
+        if (!tx) el("rect", { class: "plain", x: lx - 4, y: fr.y0 + 2, width: lw, height: 17, rx: 5 }, t);
+        el("text", { class: "c", x: lx, y: fr.y0 + (tx ? 18.5 : 14.5) }, t).textContent = tx ? fr.label : "[" + fr.label + "]";
+      }
+      fr.divs.forEach(function (dv) {
+        var word = (fr.kind === "par" ? "and" : "else") + (dv.label ? " · " + dv.label : "");
+        el("line", { class: "dv", x1: fr.l, x2: fr.r, y1: dv.y, y2: dv.y }, g);
+        el("rect", { class: "plain", x: fr.l + 6, y: dv.y + 4, width: tw("[" + word + "]", 11.5) + 8, height: 17, rx: 5 }, t);
+        el("text", { class: "c", x: fr.l + 10, y: dv.y + 16.5 }, t).textContent = "[" + word + "]";
+      });
+    });
+    v.cols.forEach(function (c) { el("line", { class: "life", x1: c.x, x2: c.x, y1: 0, y2: v.H, "data-col": c.id }, lifeLayer); });
+    var colCls = {};
+    v.cols.forEach(function (c) { colCls[c.id] = c.cls; });
+    v.bars.forEach(function (b) {
+      var g = el("g", { class: "act " + colCls[b.col], "data-k": b.k }, barLayer);
+      el("rect", { x: v.x[b.col] - 5 + b.depth * 5, y: b.y0, width: 10, height: Math.max(8, b.y1 - b.y0), rx: 3 }, g);
+    });
+    v.gaps.forEach(function (gp) {
+      var label = "⋯ " + gp.count + " " + plural(gp.count, "message", "messages") + " inside", w = tw(label, 11) + 20;
+      var g = el("g", { class: "gap", "data-k": gp.k, tabindex: "0", role: "button", "aria-label": label + ": show them" }, msgLayer);
+      el("rect", { x: gp.x - w / 2, y: gp.y - 9, width: w, height: 19, rx: 9.5 }, g);
+      el("text", { x: gp.x, y: gp.y + 4.5, "text-anchor": "middle" }, g).textContent = label;
+      function open() { toggleFold(gp.col.slice(6)); }
+      g.addEventListener("click", open); key(g, open);
+    });
+    if (v.div) {
+      var dl = "Up to here: the same as “" + clip(sc._base.title, 40) + "”", dw = tw(dl, 11, false, true) + 18;
+      var dg = el("g", { class: "divg", "data-k": v.div.k }, noteLayer);
+      el("line", { x1: v.x0 + 8, x2: v.x0 + v.W - 8, y1: v.div.y + 9, y2: v.div.y + 9 }, dg);
+      el("rect", { x: v.x0 + 14, y: v.div.y, width: dw, height: 18, rx: 9 }, dg);
+      el("text", { x: v.x0 + 23, y: v.div.y + 13 }, dg).textContent = dl;
+    }
+
+    v.msgs.forEach(function (d) {
+      var m = d.m, s = m.s, kind = m.kind, ly = d.ly;
+      var g = el("g", { class: "msg " + kind + (s.error ? " error" : ""), tabindex: "0", role: "button", "data-k": d.k, "data-n": m.n, "data-a": d.ca, "data-b": d.cb,
+        "aria-label": "Message " + m.n + ": " + nameOf(s.from) + " to " + nameOf(s.to) + ", " + d.label }, msgLayer);
+      var open = kind !== "sync", bx, by;
+      if (d.self) {
+        var x0 = d.a + (barAt(v, d.ca, ly) ? 6 : 0), lw = Math.max(tw(d.label, 12, true), tw(d.sub, 11));
+        el("rect", { class: "hit", x: d.a - 8, y: d.y + 2, width: lw + 74, height: d.h - 6, rx: 8 }, g);
+        el("path", { class: "ln", d: "M" + x0 + "," + ly + " H" + (d.a + 34) + " Q" + (d.a + 40) + "," + ly + " " + (d.a + 40) + "," + (ly + 6) + " V" + (ly + 14) + " Q" + (d.a + 40) + "," + (ly + 20) + " " + (d.a + 34) + "," + (ly + 20) + " H" + (x0 + 2) }, g);
+        arrowHead(g, x0 + 1, ly + 20, -1, open, kind === "stream");
+        bx = d.a + 40; by = ly + 10;
+        el("rect", { class: "bg", x: d.a + 52, y: ly - 5, width: lw + 8, height: d.sub ? 32 : 16, rx: 4 }, g);
+        el("text", { class: "lb", x: d.a + 56, y: ly + 7 }, g).textContent = d.label;
+        if (d.sub) el("text", { class: "sb", x: d.a + 56, y: ly + 23 }, g).textContent = d.sub;
+      } else {
+        var dir = d.b > d.a ? 1 : -1;
+        var x1 = d.a + dir * (barAt(v, d.ca, ly) ? 6 : 0), x2 = d.b - dir * (barAt(v, d.cb, ly) ? 6 : 0), mid = (d.a + d.b) / 2;
+        if (s.lost) x2 = d.a + (d.b - d.a) * 0.72;
+        el("rect", { class: "hit", x: Math.min(d.a, d.b) - 6, y: d.y + 3, width: Math.abs(d.b - d.a) + 12, height: d.h - 6, rx: 8 }, g);
+        var lw2 = tw(d.label, 12, true) + 10;
+        el("rect", { class: "bg", x: mid - lw2 / 2, y: ly - 25, width: lw2, height: 15, rx: 4 }, g);
+        if (d.sub) { var sw = tw(d.sub, 11) + 10; el("rect", { class: "bg", x: mid - sw / 2, y: ly + 5, width: sw, height: 15, rx: 4 }, g); }
+        el("path", { class: "ln", d: "M" + x1 + "," + ly + " H" + (s.lost ? x2 - dir * 4 : x2 - dir * (open ? 1 : 7)) }, g);
+        if (s.lost) el("path", { class: "lost", d: "M" + (x2 - 5) + "," + (ly - 5) + " L" + (x2 + 5) + "," + (ly + 5) + " M" + (x2 - 5) + "," + (ly + 5) + " L" + (x2 + 5) + "," + (ly - 5) }, g);
+        else arrowHead(g, x2, ly, dir, open, kind === "stream");
+        bx = x1 + dir * 15; by = ly;
+        el("text", { class: "lb", x: mid, y: ly - 13, "text-anchor": "middle" }, g).textContent = d.label;
+        if (d.sub) el("text", { class: "sb", x: mid, y: ly + 16, "text-anchor": "middle" }, g).textContent = d.sub;
+      }
+      var num = el("g", { class: "num" }, g);
+      el("circle", { cx: bx, cy: by, r: m.n > 99 ? 11 : 9 }, num);
+      el("text", { x: bx, y: by + 3.5, "text-anchor": "middle" }, num).textContent = m.n;
+      if (s.sees) { var eye = el("circle", { class: "sees", cx: bx + 8, cy: by - 8, r: 3.6 }, g); el("title", {}, eye).textContent = "What the user sees changes here"; }
+      function pick() { pickMsg(d); }
+      g.addEventListener("click", pick); key(g, pick);
+    });
+    v.notes.forEach(function (nt) {
+      var g = el("g", { class: "note", "data-k": nt.k }, noteLayer);
+      el("rect", { x: nt.x, y: nt.y, width: nt.w, height: nt.h, rx: 8 }, g);
+      el("path", { d: "M" + (nt.x + nt.w - 12) + "," + nt.y + " L" + (nt.x + nt.w) + "," + (nt.y + 12) + " L" + (nt.x + nt.w - 4) + "," + nt.y + " Z" }, g);
+      nt.lines.forEach(function (t, i) { el("text", { x: nt.x + 13, y: nt.y + 19 + i * 17 }, g).textContent = t; });
+    });
+
+    paint();
+    renderNav();
+    renderSteps();
+    applyZoom();
+    showErrors();
+  }
+
+  function renderLegend() {
+    var html = "", kinds = {};
+    cur()._parts.forEach(function (p) { kinds[kindOf(PART[p])] = true; });
+    Object.keys(KIND_NAMES).forEach(function (k) { if (kinds[k]) html += '<span class="k-' + k + '"><i></i>' + KIND_NAMES[k] + "</span>"; });
+    function line(dash, head, label, w) {
+      return '<span><svg width="34" height="12" viewBox="0 0 34 12"><path d="M1,6 H' + (head === "full" ? 26 : 32) + '" fill="none" stroke="currentColor" stroke-width="' + (w || 1.4) + '"' + (dash ? ' stroke-dasharray="' + dash + '" stroke-linecap="round"' : "") + "/>" +
+        (head === "full" ? '<path d="M24,1.6 L33,6 L24,10.4 Z" fill="currentColor"/>' : '<path d="M24,1.6 L33,6 L24,10.4" fill="none" stroke="currentColor" stroke-width="1.4"/>') + "</svg>" + label + "</span>";
+    }
+    html += line("", "full", "call: waits for the answer") + line("", "open", "sent: does not wait") + line("6 4", "open", "return") + line("1.5 5", "open", "stream: many messages", 2.4);
+    html += '<span><b style="color:var(--exit)">✕</b>never arrives</span><span><b style="color:var(--exit)">red</b>an error</span>';
+    html += '<span><b style="color:var(--human)">●</b>what the user sees changes</span><span><b style="color:var(--py)">▌</b>one transaction, and where it commits</span>';
+    html += "<span>Bar on a lifeline: busy with a call</span><span>Frames: alt = one of · opt = only if · loop = repeated · par = at the same time</span>";
+    html += '<span class="hint">Select a message or a participant · ← → step through · space plays · double-click a participant to fold its group · drag to move · ⌘ or Ctrl + scroll to zoom</span>';
+    document.getElementById("legend").innerHTML = html;
+  }
+
+  /* ---------- Lighting: a selection, a search, or the path so far when stepping ---------- */
+  function related(m) {
+    var set = {}, a = m.call || m, b = a.ret;
+    set[m.n] = true;
+    if (b) for (var n = a.n; n <= b.n; n++) set[n] = true;
+    return set;
+  }
+  function hits() {
+    var q = state.q.toLowerCase(), set = {};
+    cur()._msgs.forEach(function (m) {
+      var s = m.s, hay = [s.label, text(s.sends), text(s.returns), s.protocol, s.note, s.sees, nameOf(s.from), nameOf(s.to)].join(" ").toLowerCase();
+      if (hay.indexOf(q) >= 0) set[m.n] = true;
+    });
+    return set;
+  }
+  function paint() {
+    var v = state.v, stepping = state.step > 0, hot = null, selN = null;
+    if (state.sel && state.sel.indexOf("m:") === 0) selN = +state.sel.slice(2);
+    if (!stepping) {
+      if (selN && msgByN(selN)) hot = related(msgByN(selN));
+      else if (state.sel) {
+        var col = state.sel.indexOf("g:") === 0 ? "group:" + state.sel.slice(2) : colOf(state.sel.slice(2)), pid = state.sel.slice(2);
+        hot = {};
+        v.msgs.forEach(function (d) { if (state.sel.indexOf("p:") === 0 ? d.m.s.from === pid || d.m.s.to === pid || (colOf(pid) !== pid && (d.ca === col || d.cb === col)) : d.ca === col || d.cb === col) hot[d.m.n] = true; });
+      } else if (state.q) {
+        hot = hits();
+        var shownHits = v.msgs.filter(function (d) { return hot[d.m.n]; }).length;
+        document.getElementById("findn").textContent = shownHits + " of " + v.msgs.length;
+      }
+    }
+    svg.classList.toggle("dim", !!hot);
+    svg.classList.toggle("stepping", stepping);
+    svg.querySelectorAll("[data-k]").forEach(function (g) {
+      var k = +g.getAttribute("data-k"), isMsg = g.classList.contains("msg"), n = +g.getAttribute("data-n");
+      g.classList.toggle("future", stepping && k > state.step);
+      if (!isMsg) return;
+      g.classList.toggle("past", stepping && k < state.step);
+      g.classList.toggle("now", stepping && k === state.step);
+      g.classList.toggle("hot", !!hot && !!hot[n]);
+      g.classList.toggle("sel", !stepping && selN === n);
+    });
+    hsvg.querySelectorAll(".head").forEach(function (g) {
+      var sid = g.getAttribute("data-sel");
+      g.classList.toggle("sel", state.sel === sid || (!!state.sel && state.sel.indexOf("p:") === 0 && colOf(state.sel.slice(2)) === g.getAttribute("data-col")));
+    });
+  }
+
+  /* ---------- Stepping ---------- */
+  var timer = null;
+  function onScreen(n) {
+    var last = null;
+    cur()._msgs.forEach(function (m) { if (m.n <= n && m.s.sees) last = m.s.sees; });
+    return last;
+  }
+  function renderSteps() {
+    var v = state.v, k = state.step, d = k ? v.msgs[k - 1] : null;
+    document.getElementById("slabel").textContent = k ? "Step " + k + " of " + v.n : v.n + " " + plural(v.n, "message", "messages");
+    document.getElementById("sprev").disabled = k <= 1;
+    document.getElementById("snext").disabled = k >= v.n;
+    document.getElementById("sall").disabled = !k;
+    var scrub = document.getElementById("sscrub");
+    scrub.max = v.n; scrub.value = k;
+    var cap = document.getElementById("scap");
+    cap.classList.toggle("idle", !d);
+    cap.textContent = d ? d.m.n + " · " + nameOf(d.m.s.from) + " → " + nameOf(d.m.s.to) + " · " + plain(d.m.s.label || "") : "Step through it: Next, the arrow keys, or Play.";
+    var scr = document.getElementById("sscreen"), sees = d ? onScreen(d.m.n) : null;
+    scr.hidden = !sees;
+    if (sees) scr.innerHTML = "<b>On screen</b><span>" + fmt(sees) + "</span>";
+    var only = document.getElementById("sonly");
+    only.hidden = !state.only;
+    if (state.only) only.textContent = "Only " + (state.only.indexOf("group:") === 0 ? (GROUP_BY_ID[state.only.slice(6)] || {}).label : nameOf(state.only)) + " ✕";
+    var play = document.getElementById("splay");
+    play.textContent = timer ? "Pause" : "Play";
+    play.setAttribute("aria-pressed", String(!!timer));
+  }
+  function reveal(k) {
+    var g = svg.querySelector('.msg[data-k="' + k + '"]');
+    if (!g) return;
+    var r = g.getBoundingClientRect(), s = scroller.getBoundingClientRect(), hh = document.getElementById("heads").offsetHeight;
+    if (r.top < s.top + hh + 6 || r.bottom > s.bottom - 10) scroller.scrollTop += r.top - s.top - hh - (s.height - hh) / 3;
+    if (r.left < s.left || r.right > s.right) scroller.scrollLeft += r.left - s.left - 40;
+  }
+  function stop() { if (timer) { window.clearInterval(timer); timer = null; } }
+  function setStep(k, keep) {
+    if (!keep) stop();
+    k = Math.max(0, Math.min(state.v.n, k));
+    state.step = k;
+    state.sel = k ? "m:" + state.v.msgs[k - 1].m.n : null;
+    paint(); renderSteps(); showDetail(); setHash();
+    if (k) reveal(k);
+  }
+  document.getElementById("snext").onclick = function () { setStep(state.step + 1); };
+  document.getElementById("sprev").onclick = function () { setStep(state.step - 1); };
+  document.getElementById("sall").onclick = function () { setStep(0); };
+  document.getElementById("sscrub").addEventListener("input", function () { setStep(+this.value); });
+  document.getElementById("splay").onclick = function () {
+    if (timer) { stop(); renderSteps(); return; }
+    if (state.step >= state.v.n) setStep(0);
+    timer = window.setInterval(function () {
+      if (state.step >= state.v.n) { stop(); renderSteps(); return; }
+      setStep(state.step + 1, true);
+    }, 1300);
+    setStep(state.step + 1, true);
+  };
+  document.getElementById("sonly").onclick = function () { setOnly(null); };
+
+  /* ---------- Moving about ---------- */
+  function setHash() {
+    var d = state.step ? state.v.msgs[state.step - 1] : null;
+    try { window.history.replaceState(null, "", "#" + encodeURIComponent(state.scen) + (d ? ":" + d.m.n : "")); } catch (err) { /* no history here: the address stays as it was */ }
+  }
+  function go(id) {
+    stop();
+    state.scen = id; state.sel = null; state.step = 0; state.only = null;
+    render(); showDetail(); setHash();
+    scroller.scrollTop = 0;
+  }
+  function select(id) {
+    stop();
+    if (state.step) { state.step = 0; }
+    state.sel = id;
+    paint(); renderSteps(); showDetail();
+    if (id && id.indexOf("m:") === 0) { var d = state.v.msgs.filter(function (x) { return x.m.n === +id.slice(2); })[0]; if (d) reveal(d.k); }
+  }
+  function pickMsg(d) {
+    if (state.step) setStep(d.k);
+    else select(state.sel === "m:" + d.m.n ? null : "m:" + d.m.n);
+  }
+  /* a message by its number, wherever it is: unfold or unfilter until it is drawn */
+  function showMsg(n) {
+    var m = msgByN(n);
+    if (!m) return;
+    var vis = visibility(m);
+    if (vis !== "show") {
+      if (state.only) state.only = null;
+      if (state.detail === "calls" && m.kind === "return") state.detail = "labels";
+      [m.s.from, m.s.to].forEach(function (p) { if (PART[p].group) delete state.fold[PART[p].group]; });
+      render();
+    }
+    var d = state.v.msgs.filter(function (x) { return x.m.n === n; })[0];
+    if (state.step && d) setStep(d.k); else select("m:" + n);
+  }
+  function toggleFold(gid) {
+    stop();
+    if (state.fold[gid]) delete state.fold[gid]; else state.fold[gid] = true;
+    state.only = null; state.step = 0;
+    if (state.sel && state.sel.indexOf("m:") !== 0) state.sel = null;
+    render(); showDetail();
+  }
+  function setOnly(col) {
+    stop();
+    state.only = col; state.step = 0;
+    render(); showDetail();
+    scroller.scrollTop = 0;
+  }
+
+  function renderNav() {
+    var layers = document.getElementById("layers");
+    layers.innerHTML = SCEN.map(function (sc) {
+      return '<button type="button" class="s-' + scenKind(sc) + '" data-scen="' + esc(sc.id) + '" aria-pressed="' + (state.scen === sc.id) + '" title="' + esc(SCEN_KINDS[scenKind(sc)]) + '"><i></i>' + esc(sc.title || sc.id) + '<span class="n">' + sc._msgs.length + "</span></button>";
+    }).join("");
+    layers.querySelectorAll("button").forEach(function (b) { b.onclick = function () { go(b.getAttribute("data-scen")); }; });
+    var cols = document.getElementById("cols");
+    cols.innerHTML = [["full", "With what is sent"], ["labels", "Names only"], ["calls", "No returns"]].map(function (c) {
+      return '<button type="button" data-detail="' + c[0] + '" aria-pressed="' + (state.detail === c[0]) + '">' + c[1] + "</button>";
+    }).join("");
+    cols.querySelectorAll("button").forEach(function (b) { b.onclick = function () { stop(); state.detail = b.getAttribute("data-detail"); state.step = 0; if (state.sel && state.sel.indexOf("m:") === 0) state.sel = null; render(); showDetail(); }; });
+    var inScen = {}, fa = document.getElementById("foldall");
+    cur()._parts.forEach(function (p) { if (PART[p].group && GROUP_BY_ID[PART[p].group]) inScen[PART[p].group] = true; });
+    var gids = Object.keys(inScen), anyOpen = gids.some(function (g) { return !state.fold[g]; });
+    fa.hidden = !gids.length;
+    fa.textContent = anyOpen ? "Fold groups" : "Unfold groups";
+    fa.onclick = function () { stop(); gids.forEach(function (g) { if (anyOpen) state.fold[g] = true; else delete state.fold[g]; }); state.only = null; state.step = 0; if (state.sel && state.sel.indexOf("m:") !== 0) state.sel = null; render(); showDetail(); };
+  }
+
+  function showErrors() {
+    var bx = document.getElementById("dataerr");
+    if (!errors.length) { bx.hidden = true; return; }
+    bx.hidden = false;
+    bx.innerHTML = "<b>The design data has problems:</b> " + errors.map(esc).join(" · ");
+  }
+
+  /* ---------- Detail panel ---------- */
+  function refs(r) { return (r || []).map(function (x) { return '<span class="chip ref">' + esc(x) + "</span>"; }).join(""); }
+  function list(items) { return '<ul class="plain">' + (items || []).map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ul>"; }
+  /* a section of the panel: it opens and closes, and stays as the reader left it */
+  function sec(title, body) {
+    if (!body) return "";
+    var k = String(title).split(" · ")[0];
+    return '<details class="sec" data-k="' + esc(k) + '"' + (state.closed[k] ? "" : " open") + "><summary><h4>" + esc(title) + "</h4></summary>" + body + "</details>";
+  }
+  function example(textv, label, cls) { return textv ? '<div class="example' + (cls ? " " + cls : "") + '"><b>' + esc(label || "Example") + "</b><span>" + fmt(textv) + "</span></div>" : ""; }
+  function sourcesList(items) {
+    if (!items || !items.length) return "";
+    return sec("Where it comes from", '<ul class="srcs">' + items.map(function (s) {
+      var i = DOC_IDS.indexOf(s.doc), name = DOCS[s.doc];
+      if (name == null) warn("A source names doc " + s.doc + ", which is not in docs");
+      return '<li class="t' + (i < 0 ? 5 : i % 6) + '"><span class="sd">' + esc(name == null ? s.doc : name) + '</span><span class="sw">' + esc(s.where) + '</span><span class="ss">' + fmt(s.says) + "</span></li>";
+    }).join("") + "</ul>");
+  }
+  /* what the same thing is called in another design: buttons inside a design kit, plain chips alone */
+  function linksList(items) {
+    if (!items || !items.length) return "";
+    return sec("In other designs", '<ul class="xlinks">' + items.map(function (l) {
+      var name = '<span class="chip ref">' + esc(l.name) + "</span>";
+      if (KIT) name = '<button type="button" class="chip ref" data-xkind="' + esc(l.kind) + '" data-xname="' + esc(l.name) + '">' + esc(l.name) + "</button>";
+      return "<li>" + name + '<span class="xk">' + esc(l.kind) + "</span>" + (l.note ? '<span class="xn">' + fmt(l.note) + "</span>" : "") + "</li>";
+    }).join("") + "</ul>");
+  }
+  function factsBlock(f) {
+    var keys = Object.keys(f || {}).filter(function (k) { return f[k]; });
+    return keys.length ? '<dl class="facts">' + keys.map(function (k) { return "<dt>" + esc(k) + "</dt><dd>" + (f[k].html || fmt(f[k])) + "</dd>"; }).join("") + "</dl>" : "";
+  }
+  function msgButtons(msgs, me) {
+    return '<ol class="steps">' + msgs.map(function (m) {
+      var s = m.s, arrow = m.kind === "return" ? " ⇢ " : " → ";
+      var who = me ? (s.from === me && s.to === me ? "itself" : s.from === me ? "→ " + nameOf(s.to) : "← " + nameOf(s.from)) : nameOf(s.from) + arrow + nameOf(s.to);
+      return '<li><button type="button" data-msg="' + m.n + '"' + (s.error || s.lost ? ' class="err"' : "") + '><span class="sn">' + m.n + '</span><span class="st">' + fmt(s.label || "") + '</span><span class="ss">' + esc(who) + (s.lost ? " · never arrives" : "") + "</span></button></li>";
+    }).join("") + "</ol>";
+  }
+  function partButtons(pids) {
+    return '<div class="toollist">' + pids.map(function (p) {
+      return '<button type="button" data-part="' + esc(p) + '"><span class="tn">' + esc(nameOf(p)) + '</span><span class="td">' + fmt(PART[p].oneLine || KIND_NAMES[kindOf(PART[p])]) + "</span></button>";
+    }).join("") + "</div>";
+  }
+  function scenButtons(list2) {
+    return '<div class="toollist">' + list2.map(function (sc) {
+      return '<button type="button" data-scen="' + esc(sc.id) + '"><span class="tn plainname">' + esc(sc.title || sc.id) + '</span><span class="td">' + esc(SCEN_KINDS[scenKind(sc)]) + " · " + sc._msgs.length + " messages</span></button>";
+    }).join("") + "</div>";
+  }
+  var BACK = '<button class="cta" type="button" data-overview="1">Back to the scenario</button>';
+
+  function msgDetail(m) {
+    var s = m.s, ret = m.kind === "return";
+    var h = '<div class="kindrow"><span class="chip">Message ' + m.n + " of " + cur()._msgs.length + '</span><span class="chip">' + esc(MSG_KINDS[m.kind]) + "</span>" + (s.protocol ? '<span class="chip ref">' + esc(s.protocol) + "</span>" : "") +
+      (s.error ? '<span class="chip err">error</span>' : "") + (s.lost ? '<span class="chip err">never arrives</span>' : "") + refs(s.refs) + "</div>";
+    h += '<h3 class="mono">' + esc(plain(s.label || "")) + '</h3><p class="desc"><b>' + esc(nameOf(s.from)) + (ret ? " returns to " : s.from === s.to ? " calls itself" : " → ") + (s.from === s.to ? "" : esc(nameOf(s.to))) + "</b></p>";
+    if (s.desc) h += '<p class="desc">' + fmt(s.desc) + "</p>";
+    var tx = m.frames.filter(function (f) { return f.kind === "tx"; }).pop();
+    var inside = m.frames.filter(function (f) { return f.kind !== "tx"; }).map(function (f) { return f.kind + (f.s.label ? " [" + plain(f.s.label) + "]" : ""); }).join(" › ");
+    var facts = {};
+    facts[ret ? "Returns" : "Sends"] = s.sends;
+    if (!ret) facts["Returns"] = s.returns != null ? s.returns : m.ret ? plain(m.ret.s.label) + (m.ret.s.sends != null ? ": " + text(m.ret.s.sends) : "") + " (message " + m.ret.n + ")" : "";
+    facts["Gives up after"] = s.timeout; facts["Sent again"] = s.retry; facts["Sending it twice is safe because"] = s.idempotency;
+    facts["In the transaction"] = tx ? plain(tx.s.label || "") + (tx.s.on ? ", held by " + nameOf(tx.s.on) : "") : "";
+    facts["Inside"] = inside;
+    h += factsBlock(facts);
+    if (s.retry && !s.idempotency) h += '<p class="note-p">It is sent again on failure, and the design does not say what makes a second copy safe.</p>';
+    h += example(s.sees, "The user sees", "screen");
+    if (s.note) h += '<p class="desc">' + fmt(s.note) + "</p>";
+    var call = m.call || m;
+    if (m.call) h += sec("Answers", msgButtons([m.call]));
+    else if (m.ret) h += sec("Answered by", msgButtons([m.ret]));
+    if (call.ret && call.ret.n - call.n > 1) h += sec("Between the call and its answer · " + (call.ret.n - call.n - 1), msgButtons(cur()._msgs.slice(call.n, call.ret.n - 1)));
+    h += sec("Between", partButtons(s.from === s.to ? [s.from] : [s.from, s.to]));
+    h += linksList(s.links);
+    h += sourcesList(s.sources);
+    return h + BACK;
+  }
+
+  function partDetail(pid) {
+    var p = PART[pid], g = GROUP_BY_ID[p.group], sc = cur();
+    var h = '<div class="kindrow"><span class="chip grp k-' + kindOf(p) + '">' + esc(KIND_NAMES[kindOf(p)]) + "</span>" + (g ? '<span class="chip">' + esc(g.label) + "</span>" : "") + refs(p.refs) + "</div>";
+    h += '<h3 class="mono">' + esc(p.name || pid) + "</h3>";
+    if (p.oneLine) h += '<p class="desc"><b>' + fmt(p.oneLine) + "</b></p>";
+    if (p.desc) h += '<p class="desc">' + fmt(p.desc) + "</p>";
+    h += factsBlock(p.facts);
+    var mine = sc._msgs.filter(function (m) { return m.s.from === pid || m.s.to === pid; });
+    var col = colOf(pid);
+    if (mine.length) h += '<button class="cta fwd" type="button" data-only="' + esc(state.only === col ? "" : col) + '">' + (state.only === col ? "Show every message again" : "Draw only its messages") + "</button>";
+    h += sec("In this scenario · " + mine.length, mine.length ? msgButtons(mine, pid) : '<p class="desc">No message of this scenario touches it.</p>');
+    var others = SCEN.filter(function (s2) { return s2 !== sc && s2._msgs.some(function (m) { return m.s.from === pid || m.s.to === pid; }); });
+    if (others.length) h += sec("Also takes part in", scenButtons(others));
+    h += linksList(p.links);
+    h += sourcesList(p.sources);
+    if (p.note) h += '<p class="note-p">' + fmt(p.note) + "</p>";
+    return h + BACK;
+  }
+
+  function groupDetail(gid) {
+    var g = GROUP_BY_ID[gid], sc = cur(), col = "group:" + gid;
+    var members = PIDS.filter(function (p) { return PART[p].group === gid; });
+    var h = '<div class="kindrow"><span class="chip">Group</span><span class="chip">' + members.length + " inside</span></div><h3>" + esc(g.label) + "</h3>";
+    if (g.desc) h += '<p class="desc">' + fmt(g.desc) + "</p>";
+    var inside = sc._msgs.filter(function (m) { return PART[m.s.from].group === gid && PART[m.s.to].group === gid; }).length;
+    h += '<p class="desc">Drawn as one lifeline: ' + inside + " " + plural(inside, "message", "messages") + " between its members " + plural(inside, "is", "are") + " hidden.</p>";
+    h += '<button class="cta fwd" type="button" data-unfold="' + esc(gid) + '">Show its lifelines</button>';
+    h += '<button class="cta fwd" type="button" data-only="' + esc(state.only === col ? "" : col) + '">' + (state.only === col ? "Show every message again" : "Draw only its messages") + "</button>";
+    h += sec("Members · " + members.length, partButtons(members));
+    return h + BACK;
+  }
+
+  function overview() {
+    var sc = cur();
+    var h = '<div class="kindrow"><span class="chip">Scenario</span><span class="chip grp s-' + scenKind(sc) + '">' + esc(SCEN_KINDS[scenKind(sc)]) + "</span>" + refs(sc.refs) + "</div><h3>" + esc(sc.title || sc.id) + "</h3>";
+    h += example(sc.example);
+    if (sc.desc) h += '<p class="desc">' + fmt(sc.desc) + "</p>";
+    h += factsBlock({ "Starts with": sc.trigger, "Ends with": sc.outcome,
+      "Same as": sc._base ? "“" + sc._base.title + "” for its first " + sc._same + " " + plural(sc._same, "message", "messages") + (sc._same < sc._msgs.length ? ", then it differs" : "") : "" });
+    h += '<p class="desc">Select a message or a participant, or step through it with Next.</p>';
+    h += sec("Messages · " + sc._msgs.length, msgButtons(sc._msgs));
+    h += sec("Participants · " + sc._parts.length, partButtons(sc._parts));
+    var tx = [];
+    (function walk(items) { items.forEach(function (it) { if (it.type === "frame") { if (it.kind === "tx") tx.push(it); it.branches.forEach(function (b) { walk(b.items); }); } }); })(sc._root.branches[0].items);
+    if (tx.length) h += sec("Transactions · " + tx.length, list(tx.map(function (f) {
+      var end = f.end || {};
+      return "**" + plain(f.s.label || "") + "**" + (f.s.on ? ", held by `" + nameOf(f.s.on) + "`" : "") + ": " + (end.result === "rollback" ? "rolls back" : "commits") + (end.label ? ", " + plain(end.label) : "") + ".";
+    })).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"));
+    h += linksList(sc.links);
+    h += sourcesList(sc.sources);
+    (DATA.about || []).forEach(function (s) { h += sec(s.title, (s.text ? '<p class="desc">' + fmt(s.text) + "</p>" : "") + (s.items ? list(s.items) : "")); });
+    if (sc.note) h += '<p class="note-p">' + fmt(sc.note) + "</p>";
+    return h;
+  }
+
+  function showDetail() {
+    var h, s = state.sel;
+    if (s && s.indexOf("m:") === 0 && msgByN(+s.slice(2))) h = msgDetail(msgByN(+s.slice(2)));
+    else if (s && s.indexOf("p:") === 0 && PART[s.slice(2)]) h = partDetail(s.slice(2));
+    else if (s && s.indexOf("g:") === 0 && GROUP_BY_ID[s.slice(2)]) h = groupDetail(s.slice(2));
+    else h = overview();
+    panel.innerHTML = h;
+    panel.scrollTop = 0;
+    showErrors();
+    var now = kitCurrent();
+    if (kitReady && now.id !== kitLast) { kitLast = now.id; kitSay({ type: "selected", id: now.id, name: now.name }); }
+  }
+
+  /* ---------- Inside a design kit: a hub page frames this one, sets its theme and asks it to select ---------- */
+  /* Select ids: "scenario:<scenario id>", "participant:<participant id>", "group:<group id>", and for a message
+     "<scenario id>::<the message's id>", or "<scenario id>::<its number>" when it has no id. */
+  var KIT = window.parent !== window, kitLast = null, kitReady = false;
+  function kitSay(msg) { if (KIT) { msg.source = "design-kit-page"; window.parent.postMessage(msg, "*"); } }
+  function kitCurrent() {
+    var s = state.sel, sc = cur();
+    if (s && s.indexOf("m:") === 0 && msgByN(+s.slice(2))) { var m = msgByN(+s.slice(2)); return { id: sc.id + "::" + (m.s.id || m.n), name: m.s.label || null }; }
+    if (s && s.indexOf("p:") === 0 && PART[s.slice(2)]) return { id: "participant:" + s.slice(2), name: nameOf(s.slice(2)) };
+    if (s && s.indexOf("g:") === 0 && GROUP_BY_ID[s.slice(2)]) return { id: "group:" + s.slice(2), name: GROUP_BY_ID[s.slice(2)].label };
+    return sc.id ? { id: "scenario:" + sc.id, name: sc.title || sc.id } : { id: null, name: null };
+  }
+  function kitSelect(id) {
+    id = String(id);
+    var cut = id.indexOf("::"), rest;
+    if (cut > 0) {
+      var sc = scenById(id.slice(0, cut)), key = id.slice(cut + 2);
+      var m = sc && (sc._msgs.filter(function (x) { return x.s.id === key; })[0] || (/^\d+$/.test(key) ? sc._msgs[+key - 1] : null));
+      if (!m) return;
+      if (state.scen !== sc.id) go(sc.id);
+      showMsg(m.n);
+    } else if (id.indexOf("scenario:") === 0) {
+      if (scenById(id.slice(9))) go(id.slice(9));
+    } else if (id.indexOf("participant:") === 0) {
+      rest = id.slice(12);
+      if (!PART[rest]) return;
+      if (cur()._parts.indexOf(rest) < 0) { var home = SCEN.filter(function (s) { return s._parts.indexOf(rest) >= 0; })[0]; if (home) go(home.id); }
+      select("p:" + rest);
+    } else if (id.indexOf("group:") === 0) {
+      rest = id.slice(6);
+      if (!GROUP_BY_ID[rest]) return;
+      if (!state.fold[rest]) toggleFold(rest);
+      select("g:" + rest);
+    }
+  }
+  window.addEventListener("message", function (ev) {
+    var m = ev.data;
+    if (!m || m.source !== "design-kit-hub") return;
+    if (m.type === "theme") setTheme(m.theme, true);
+    if (m.type === "select") kitSelect(m.id);
+  });
+  function fromHash() { var m = /[#&]select=([^&]+)/.exec(window.location.hash); if (m) kitSelect(decodeURIComponent(m[1])); }
+  window.addEventListener("hashchange", fromHash);
+  if (KIT) document.body.classList.add("in-kit");
+
+  panel.addEventListener("toggle", function (ev) {
+    var d = ev.target;
+    if (d && d.matches && d.matches("details.sec")) state.closed[d.getAttribute("data-k")] = !d.open;
+  }, true);
+  panel.addEventListener("click", function (ev) {
+    var t = ev.target.closest("button");
+    if (!t) return;
+    if (t.hasAttribute("data-msg")) showMsg(+t.getAttribute("data-msg"));
+    else if (t.hasAttribute("data-part")) select("p:" + t.getAttribute("data-part"));
+    else if (t.hasAttribute("data-scen")) go(t.getAttribute("data-scen"));
+    else if (t.hasAttribute("data-only")) setOnly(t.getAttribute("data-only") || null);
+    else if (t.hasAttribute("data-unfold")) toggleFold(t.getAttribute("data-unfold"));
+    else if (t.hasAttribute("data-xkind")) kitSay({ type: "open", kind: t.getAttribute("data-xkind"), name: t.getAttribute("data-xname") });
+    else if (t.hasAttribute("data-overview")) select(null);
+  });
+
+  /* ---------- The design at a glance ---------- */
+  (function () {
+    var rows = SCEN.map(function (sc) {
+      var fails = sc._msgs.filter(function (m) { return m.s.error || m.s.lost; }).length;
+      return '<tr><td><button type="button" class="link plainname" data-scen="' + esc(sc.id) + '">' + esc(sc.title || sc.id) + '</button></td><td><span class="chip grp s-' + scenKind(sc) + '">' + esc(SCEN_KINDS[scenKind(sc)]) + "</span></td><td>" + fmt(sc.outcome || "") +
+        '</td><td class="num">' + sc._parts.length + '</td><td class="num">' + sc._msgs.length + '</td><td class="num">' + frameCount(sc, "tx") + '</td><td class="num">' + fails + "</td></tr>";
+    }).join("");
+    var gl = document.getElementById("glance");
+    gl.innerHTML = '<table class="rules"><thead><tr><th>Scenario</th><th>Kind</th><th>Ends with</th><th class="num">Participants</th><th class="num">Messages</th><th class="num">Transactions</th><th class="num">Errors and lost messages</th></tr></thead><tbody>' + rows + "</tbody></table>";
+    var seen = {}, order = [];
+    SCEN.forEach(function (sc) {
+      sc._msgs.forEach(function (m) {
+        if (m.kind === "return" || m.s.from === m.s.to) return;
+        var k = m.s.from + ">" + m.s.to + "|" + m.s.label, c = seen[k];
+        if (!c) { c = seen[k] = { m: m, sc: sc, scs: [], t: {}, r: {}, i: {}, p: {} }; order.push(c); }
+        if (c.scs.indexOf(sc) < 0) c.scs.push(sc);
+        if (m.s.timeout) c.t[m.s.timeout] = 1;
+        if (m.s.retry) c.r[m.s.retry] = 1;
+        if (m.s.idempotency) c.i[m.s.idempotency] = 1;
+        if (m.s.protocol) c.p[m.s.protocol] = 1;
+      });
+    });
+    function join(o) { return fmt(Object.keys(o).join(" / ")); }
+    var cl = document.getElementById("calls");
+    cl.innerHTML = '<table class="rules"><thead><tr><th>Call</th><th>From → to</th><th>Over</th><th>Gives up after</th><th>Sent again</th><th>A second copy is safe because</th><th>Scenarios</th></tr></thead><tbody>' + order.map(function (c) {
+      return '<tr><td><button type="button" class="link" data-scen="' + esc(c.sc.id) + '" data-msg="' + c.m.n + '">' + esc(plain(c.m.s.label || "")) + "</button>" + (c.m.kind !== "sync" ? '<span class="fnote">' + esc(MSG_KINDS[c.m.kind].split(" · ")[1]) + "</span>" : "") + "</td><td><code>" + esc(nameOf(c.m.s.from)) + "</code> → <code>" + esc(nameOf(c.m.s.to)) + "</code></td><td>" + join(c.p) + "</td><td>" + join(c.t) + "</td><td>" + join(c.r) + "</td><td>" + join(c.i) + "</td><td>" + c.scs.map(function (s) { return esc(s.title || s.id); }).join(", ") + "</td></tr>";
+    }).join("") + "</tbody></table>";
+    function jump(ev) {
+      var t = ev.target.closest("button[data-scen]");
+      if (!t) return;
+      if (state.scen !== t.getAttribute("data-scen")) go(t.getAttribute("data-scen"));
+      if (t.hasAttribute("data-msg")) showMsg(+t.getAttribute("data-msg"));
+      document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    gl.addEventListener("click", jump); cl.addEventListener("click", jump);
+  })();
+
+  /* ---------- Zoom and pan ---------- */
+  var scroller = document.getElementById("scroller"), sheet = document.getElementById("sheet");
+  var zoom = null;
+  /* fit the width, but never so small that the labels cannot be read: past that, the canvas scrolls sideways */
+  function fitZoom() { return Math.max(0.78, Math.min(1, ((scroller.clientWidth || 1000) - 2) / state.v.W)); }
+  function applyZoom() {
+    if (!state.v) return;
+    var z = zoom == null ? fitZoom() : zoom;
+    sheet.style.width = Math.round(state.v.W * z) + "px";
+    document.getElementById("zlabel").textContent = zoom == null ? "Fit" : Math.round(z * 100) + "%";
+  }
+  function setZoom(z) { zoom = Math.max(0.3, Math.min(3, z)); applyZoom(); }
+  document.getElementById("zin").onclick = function () { setZoom((zoom == null ? fitZoom() : zoom) * 1.25); };
+  document.getElementById("zout").onclick = function () { setZoom((zoom == null ? fitZoom() : zoom) / 1.25); };
+  document.getElementById("zfit").onclick = function () { zoom = null; applyZoom(); };
+  document.getElementById("zfull").onclick = function () { setZoom(1); };
+  window.addEventListener("resize", function () { if (zoom == null) applyZoom(); });
+  scroller.addEventListener("wheel", function (ev) {
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    ev.preventDefault();
+    setZoom((zoom == null ? fitZoom() : zoom) * (ev.deltaY < 0 ? 1.1 : 1 / 1.1));
+  }, { passive: false });
+  var drag = null, dragged = false;
+  scroller.addEventListener("pointerdown", function (ev) {
+    if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+    drag = { x: ev.clientX, y: ev.clientY, l: scroller.scrollLeft, t: scroller.scrollTop };
+    dragged = false;
+  });
+  window.addEventListener("pointermove", function (ev) {
+    if (!drag) return;
+    var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!dragged && Math.abs(dx) + Math.abs(dy) > 5) { dragged = true; scroller.classList.add("dragging"); }
+    if (dragged) { scroller.scrollLeft = drag.l - dx; scroller.scrollTop = drag.t - dy; }
+  });
+  window.addEventListener("pointerup", function () { drag = null; scroller.classList.remove("dragging"); setTimeout(function () { dragged = false; }, 0); });
+  scroller.addEventListener("click", function (ev) { if (dragged) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+
+  /* ---------- Making room: legend, details, full screen, search, cards that fold ---------- */
+  function press(id, on) { document.getElementById(id).setAttribute("aria-pressed", String(on)); }
+  /* the colour theme: the reader's system setting, unless they pick one; remembered where the browser allows it */
+  var theme = "auto";
+  try { theme = window.localStorage.getItem("design-theme") || "auto"; } catch (err) { /* no storage here: the choice lasts until a reload */ }
+  function setTheme(t, fromHub) {
+    theme = t === "light" || t === "dark" ? t : "auto";
+    if (theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", theme);
+    if (!fromHub) try { window.localStorage.setItem("design-theme", theme); } catch (err) { /* as above */ }
+    var box = document.getElementById("theme");
+    box.innerHTML = [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(function (x) {
+      return '<button type="button" data-theme-pick="' + x[0] + '" aria-pressed="' + (theme === x[0]) + '">' + x[1] + "</button>";
+    }).join("");
+    box.querySelectorAll("button").forEach(function (b) { b.onclick = function () { setTheme(b.getAttribute("data-theme-pick")); }; });
+  }
+  setTheme(theme);
+  document.getElementById("lgtoggle").onclick = function () {
+    var lg = document.getElementById("legend");
+    lg.hidden = !lg.hidden;
+    this.setAttribute("aria-expanded", String(!lg.hidden));
+  };
+  document.getElementById("ptoggle").onclick = function () {
+    var off = document.querySelector(".stage").classList.toggle("nopanel");
+    press("ptoggle", off);
+    this.textContent = off ? "Show details" : "Hide details";
+    applyZoom();
+  };
+  function setFocus(on) {
+    document.body.classList.toggle("focus", on);
+    press("fstoggle", on);
+    document.getElementById("fstoggle").textContent = on ? "Exit full screen" : "Full screen";
+    if (on) window.scrollTo(0, 0);
+    applyZoom();
+  }
+  document.getElementById("fstoggle").onclick = function () { setFocus(!document.body.classList.contains("focus")); };
+  window.addEventListener("keydown", function (ev) {
+    var tag = document.activeElement.tagName, typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    if (ev.key === "Escape" && state.step) { setStep(0); return; }
+    if (ev.key === "Escape" && document.body.classList.contains("focus")) setFocus(false);
+    if (typing || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.key === "/") { ev.preventDefault(); document.getElementById("find").focus(); }
+    else if (ev.key === "ArrowRight") { ev.preventDefault(); setStep(state.step + 1); }
+    else if (ev.key === "ArrowLeft" && state.step) { ev.preventDefault(); setStep(state.step - 1); }
+    else if (ev.key === " " && tag !== "BUTTON" && !document.activeElement.hasAttribute("tabindex")) { ev.preventDefault(); document.getElementById("splay").click(); }
+  });
+  document.getElementById("find").addEventListener("input", function () {
+    stop();
+    state.q = this.value.trim();
+    if (!state.q) document.getElementById("findn").textContent = "";
+    if (state.q && (state.sel || state.step)) { state.sel = null; state.step = 0; showDetail(); renderSteps(); }
+    paint();
+  });
+  document.querySelectorAll(".build .bcard > h3").forEach(function (h) {
+    h.setAttribute("role", "button"); h.tabIndex = 0; h.setAttribute("aria-expanded", "true");
+    function flip() { h.setAttribute("aria-expanded", String(!h.parentNode.classList.toggle("closed"))); }
+    h.addEventListener("click", flip);
+    h.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flip(); } });
+  });
+  document.querySelectorAll(".build").forEach(function (s) {
+    var heads = s.querySelectorAll(".bcard > h3");
+    if (heads.length < 2) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tool"; b.textContent = "Collapse all";
+    b.onclick = function () {
+      var close = b.textContent === "Collapse all";
+      heads.forEach(function (h) { h.parentNode.classList.toggle("closed", close); h.setAttribute("aria-expanded", String(!close)); });
+      b.textContent = close ? "Expand all" : "Collapse all";
+    };
+    s.querySelector(".build-head").appendChild(b);
+  });
+
+  /* the address can name a scenario and a message: #<scenario id>:<message number> */
+  var want = null;
+  try {
+    var hash = decodeURIComponent(String(window.location.hash || "").slice(1)), cut = hash.lastIndexOf(":");
+    var hs = cut > 0 && /^\d+$/.test(hash.slice(cut + 1)) ? hash.slice(0, cut) : hash;
+    if (scenById(hs)) { state.scen = hs; want = hs !== hash ? +hash.slice(cut + 1) : null; }
+  } catch (err) { /* an address that is not ours: start at the beginning */ }
+  render();
+  showDetail();
+  if (want) { var wd = state.v.msgs.filter(function (x) { return x.m.n === want; })[0]; if (wd) setStep(wd.k); }
+  fromHash();
+  kitSay({ type: "ready", kind: META.kind, title: META.title });
+  kitReady = true;
+  if (state.sel) { kitLast = kitCurrent().id; kitSay({ type: "selected", id: kitLast, name: kitCurrent().name }); }
+})();
+</script>
+</body>
+</html>

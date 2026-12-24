@@ -7,6 +7,7 @@ Usage:  python3 -I scripts/check_skills.py
 2. Links between files in this repository point at something.
 3. The plugin manifests carry the same version.
 4. Files that two skills share, so that each works alone, are the same.
+5. Every page has the same look: the block between `look: start` and `look: end` in its template.
 
 Standard library only. Exit status: 0 when everything passes, 1 otherwise.
 """
@@ -69,6 +70,14 @@ def main() -> int:
         copies = sorted((ROOT / "skills").glob(f"*/{name}"))
         if len({copy.read_bytes() for copy in copies}) != 1:
             problems.append(f"the copies of {name} are not the same")
+    looks = {}
+    for page in sorted((ROOT / "skills").rglob("*.html")):
+        if "example" in page.parts:
+            continue
+        m = re.search(r"/\* look: start.*?/\* look: end \*/", page.read_text(encoding="utf-8"), re.S)
+        looks[page.relative_to(ROOT)] = m.group(0) if m else None
+    if None in looks.values() or len(set(looks.values())) > 1:
+        problems.append(f"the pages do not have the same look: {', '.join(map(str, looks))}")
     if not skills:
         problems.append("no skills found")
     print("\n".join(f"FAIL {p}" for p in problems) or f"ok   {len(skills)} skills, their links and the manifests")

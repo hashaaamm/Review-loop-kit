@@ -1,0 +1,410 @@
+{
+  "title": "Submit a claim after confirmation",
+  "target": { "label": "PR 128" },
+  "date": "2026-03-12",
+  "example": true,
+  "state": "open",
+  "size": "8 files, +412 −38",
+  "summary": "Customers can now submit an insurance claim from the web app. They fill in the form, check a summary, and confirm. The change adds the confirmation screen, one endpoint, and the steps behind it. The normal path works, but three promises are not kept yet: exactly one claim, only after confirmation, and only for your own policy.",
+  "risk": "high",
+  "risk_why": "It creates records that customers and claim handlers act on, and a wrong one is hard to undo.",
+  "minutes": 15,
+  "intent": {
+    "status": "stated",
+    "before": "Customers had to call to report a claim. In January 212 people hung up while waiting, and claims typed over by hand had the wrong policy number.",
+    "story": { "who": "a customer with a policy", "wants": "to submit a claim online and check it first", "so": "I do not have to call, and nothing is sent by accident", "source": "Story 2.7" },
+    "origin": [
+      { "kind": "issue", "label": "Issue 96: Customers hang up before they can report a claim", "date": "2026-01-22", "says": "The service desk reported it, with the numbers of January. This is where the request started." },
+      { "kind": "epic", "label": "Epic 2: Claims without a phone call", "date": "2026-02-03", "says": "Made the issue part of a larger goal. Submitting comes first, changing a claim comes later." },
+      { "kind": "story", "label": "Story 2.7: Submit a claim after confirmation", "date": "2026-02-19", "says": "Holds the five acceptance criteria used here." },
+      { "kind": "design", "label": "Claims request flow", "date": "2026-03-02", "says": "Agreed that the server checks the confirmation, and that a repeated request has one effect." },
+      { "kind": "pull request", "label": "PR 128", "date": "2026-03-12", "says": "Names the story, and does not mention that three points of the design were not built as agreed." }
+    ],
+    "goal": "Let a customer submit a claim without calling us, and never by accident.",
+    "quote": "People hang up while they wait, and then we never hear about their claim at all.",
+    "source": { "label": "Issue 96, from the service desk" },
+    "outside": ["Changing a claim after it is submitted", "Uploading photos"]
+  },
+  "views": ["intent", "map", "story", "standards", "risk", "design", "proof", "onboarding"],
+  "route": ["intent", "story", "risk", "proof"],
+  "route_why": "High risk and a clear story: start with the goal, follow one claim, then look at how it can fail.",
+  "stops": [
+    {
+      "id": "confirm",
+      "title": "The customer confirms on this screen",
+      "file": "web/claims/ConfirmClaim.tsx",
+      "line": 24,
+      "change": "new",
+      "node": "screen",
+      "what": "Shows a summary of the claim, and sends it when the customer presses Submit.",
+      "why": "The story asks for a clear yes before anything is saved.",
+      "question": "What happens if someone presses Submit twice on a slow connection?",
+      "code": "<ClaimSummary claim={claim} />\n<Button onClick={() => api.submitClaim(claim)}>\n  Submit claim\n</Button>",
+      "hot": [2]
+    },
+    {
+      "id": "route",
+      "title": "One endpoint receives the claim",
+      "file": "claims/router.py",
+      "line": 31,
+      "change": "changed",
+      "node": "route",
+      "what": "Accepts the claim, checks its shape, and hands it to submit_claim.",
+      "why": "The route stays thin, so all the steps live in one place.",
+      "question": "How does the server know that the customer confirmed?",
+      "code": "@router.post(\"/claims\", status_code=201)\ndef create_claim(\n    request: ClaimRequest,\n    user: User = Depends(current_user),\n) -> ClaimResponse:\n    return submit_claim(request)",
+      "hot": [6]
+    },
+    {
+      "id": "facade",
+      "title": "Five lines tell the whole story",
+      "file": "claims/submit_claim.py",
+      "line": 12,
+      "change": "new",
+      "node": "submit",
+      "what": "Lists the steps in order: find the policy, check the cover, save, notify.",
+      "why": "A facade: you read the index first, and open only the step you need.",
+      "question": "Which step would you expect here that is not in the list?",
+      "code": "def submit_claim(request: ClaimRequest) -> Claim:\n    \"\"\"Submit a claim for a customer.\"\"\"\n    policy = find_policy(request.policy_id)\n    check_cover(policy, request.incident)\n    claim = save_claim(policy, request)\n    notify_customer(claim)\n    return claim",
+      "hot": [3, 5]
+    },
+    {
+      "id": "cover",
+      "title": "The cover decision",
+      "file": "claims/cover.py",
+      "line": 8,
+      "change": "new",
+      "node": "cover",
+      "what": "Decides if the policy covers this incident on this date.",
+      "why": "It is the one business rule in this change, so it has a file of its own.",
+      "question": "What should happen to an incident on the last day of the policy?",
+      "code": "def check_cover(policy: Policy, incident: Incident) -> None:\n    if not policy.start <= incident.date <= policy.end:\n        raise NotCovered(\"outside the policy period\")\n    if incident.kind not in policy.covers:\n        raise NotCovered(incident.kind)",
+      "hot": [2]
+    },
+    {
+      "id": "save",
+      "title": "Every request saves a new claim",
+      "file": "claims/repository.py",
+      "line": 47,
+      "change": "changed",
+      "node": "repo",
+      "what": "Inserts a row in the claims table and returns it.",
+      "why": "All database access goes through the repository.",
+      "question": "If the same request arrives twice, what is in the table?",
+      "code": "def save_claim(policy: Policy, request: ClaimRequest) -> Claim:\n    claim = Claim(policy_id=policy.id, **request.fields())\n    session.add(claim)\n    session.commit()\n    return claim",
+      "hot": [3, 4]
+    },
+    {
+      "id": "table",
+      "title": "The table allows duplicates",
+      "file": "migrations/0042_claims.sql",
+      "line": 1,
+      "change": "new",
+      "node": "table",
+      "what": "Creates the claims table, with an index on the policy.",
+      "why": "Claims were kept in the old back-office system until now.",
+      "question": "Which rule could the database itself guard?",
+      "code": "CREATE TABLE claims (\n  id          uuid PRIMARY KEY,\n  policy_id   uuid NOT NULL REFERENCES policies (id),\n  incident_on date NOT NULL,\n  created_at  timestamptz NOT NULL DEFAULT now()\n);\nCREATE INDEX ON claims (policy_id);",
+      "hot": [7]
+    },
+    {
+      "id": "tests",
+      "title": "The tests cover the normal path",
+      "file": "tests/test_submit_claim.py",
+      "line": 15,
+      "change": "new",
+      "what": "Tests a covered claim, an incident outside the period, and a missing field.",
+      "why": "They follow the story, but only the parts that go well or fail early.",
+      "question": "Which test would fail if a claim were created twice?",
+      "code": "def test_submit_covered_claim(): ...\ndef test_incident_outside_period(): ...\ndef test_missing_field_is_422(): ..."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "source": "Story 2.7, criterion 1",
+      "text": "A customer with an eligible policy can submit a claim",
+      "stops": ["route", "facade"],
+      "proof": "proven",
+      "evidence": [{ "kind": "test", "text": "test_submit_covered_claim", "source": "tests/test_submit_claim.py:15" }]
+    },
+    {
+      "id": "AC2",
+      "source": "Story 2.7, criterion 2",
+      "text": "Missing fields are refused with a clear message",
+      "stops": ["route"],
+      "proof": "proven",
+      "evidence": [{ "kind": "test", "text": "test_missing_field_is_422", "source": "tests/test_submit_claim.py:52" }]
+    },
+    {
+      "id": "AC3",
+      "source": "Story 2.7, criterion 3",
+      "text": "It creates exactly one claim",
+      "stops": ["save", "table"],
+      "proof": "missing",
+      "gap": "No test sends the same claim twice, and nothing in the code or the table stops it."
+    },
+    {
+      "id": "AC4",
+      "source": "Story 2.7, criterion 4",
+      "text": "Only after the customer confirms",
+      "stops": ["confirm", "route"],
+      "proof": "partly",
+      "evidence": [{ "kind": "read", "text": "The screen asks for it", "source": "web/claims/ConfirmClaim.tsx:24" }],
+      "gap": "Only the screen asks. A direct call to the endpoint saves a claim without confirmation."
+    },
+    {
+      "id": "AC5",
+      "source": "Story 2.7, criterion 5",
+      "text": "An incident outside the policy period is refused",
+      "stops": ["cover"],
+      "proof": "proven",
+      "evidence": [
+        { "kind": "test", "text": "test_incident_outside_period", "source": "tests/test_submit_claim.py:34" },
+        { "kind": "check", "text": "CI passed on the last commit" }
+      ]
+    }
+  ],
+  "testing": {
+    "where": "the local app on http://localhost:8000",
+    "needs": ["Docker", "curl", "jq"],
+    "teardown": [{ "do": "Remove this test app and its made-up data. Other copies of the project are not touched", "run": "docker compose -p claims-pr128 down -v", "expect": "Its containers, network and volumes are removed." }],
+    "setup": [
+      { "do": "Start the app and its database", "run": "export COMPOSE_PROJECT_NAME=claims-pr128 API=http://localhost:8000\ndocker compose up -d --wait", "expect": "The containers app and db are healthy." },
+      { "do": "Create a customer, and sign in as them", "run": "curl -s -X POST $API/customers -H 'Content-Type: application/json' -d '{\"email\": \"ann@example.test\", \"password\": \"local-only\"}'\nTOKEN=$(curl -s -X POST $API/login -H 'Content-Type: application/json' -d '{\"email\": \"ann@example.test\", \"password\": \"local-only\"}' | jq -r .token)\necho \"token: ${TOKEN:0:8}...\"", "expect": "The first characters of a token, not null." },
+      { "do": "Give that customer a policy that covers water damage this year", "run": "POLICY=$(curl -s -X POST $API/policies -H \"Authorization: Bearer $TOKEN\" -H 'Content-Type: application/json' -d '{\"covers\": [\"water\"], \"start\": \"2026-01-01\", \"end\": \"2026-12-31\"}' | jq -r .id)\necho \"policy: $POLICY\"", "expect": "The id of the new policy." },
+      { "do": "Keep a claim ready to send", "run": "CLAIM=$(jq -nc --arg p \"$POLICY\" '{policy_id: $p, incident: {kind: \"water\", date: \"2026-03-02\"}}')\necho \"$CLAIM\"", "expect": "One line of JSON with your policy id in it." }
+    ],
+    "runs": [
+      {
+        "title": "Run the tests that come with the change",
+        "shows": "The normal path, a missing field, and an incident outside the policy period.",
+        "proves": ["AC1", "AC2", "AC5"],
+        "status": "passed",
+        "steps": [{ "do": "Run the three tests", "run": "docker compose exec -T app pytest tests/test_submit_claim.py -v </dev/null", "expect": "3 passed." }]
+      },
+      {
+        "title": "Submit the same claim twice, from start to end",
+        "shows": "No test does this. From the code, it should fail today: two claims instead of one.",
+        "proves": ["AC3"],
+        "status": "not run",
+        "steps": [
+          { "do": "Submit the claim", "run": "curl -s -o /dev/null -w '%{http_code}\\n' -X POST $API/claims -H \"Authorization: Bearer $TOKEN\" -H 'Content-Type: application/json' -d \"$CLAIM\"", "expect": "201" },
+          { "do": "Submit exactly the same claim again", "run": "curl -s -o /dev/null -w '%{http_code}\\n' -X POST $API/claims -H \"Authorization: Bearer $TOKEN\" -H 'Content-Type: application/json' -d \"$CLAIM\"", "expect": "No second claim: the first one again, or a refusal." },
+          { "do": "Count the claims in the database", "run": "docker compose exec -T db psql -U app -At -c \"SELECT count(*) FROM claims WHERE policy_id = '$POLICY'\" </dev/null", "expect": "1. When it says 2, the promise is broken." }
+        ],
+        "cleanup": [{ "do": "Remove the claims of this policy", "run": "docker compose exec -T db psql -U app -c \"DELETE FROM claims WHERE policy_id = '$POLICY'\" </dev/null", "expect": "DELETE, with the number of rows." }]
+      },
+      {
+        "title": "Press Submit without a confirmation",
+        "shows": "What the screen does, and what it cannot stop.",
+        "proves": ["AC4"],
+        "status": "not run",
+        "steps": [
+          { "do": "Open http://localhost:8000/claims/new, fill in the form, and close the page on the summary", "expect": "No email, and no new claim in the list." },
+          { "do": "Now skip the screen, and call the endpoint directly", "run": "curl -s -w '\\n%{http_code}\\n' -X POST $API/claims -H \"Authorization: Bearer $TOKEN\" -H 'Content-Type: application/json' -d \"$CLAIM\"", "expect": "A refusal, because nobody confirmed. When it says 201, only the screen guards this." }
+        ]
+      }
+    ]
+  },
+  "map": {
+    "says": "One new path runs from the confirmation screen to a new table. Finding policies did not change.",
+    "nodes": [
+      { "id": "screen", "label": "Confirm screen", "sub": "web/claims", "col": 0, "row": 1, "change": "new" },
+      { "id": "route", "label": "POST /claims", "sub": "claims/router.py", "col": 1, "row": 1, "change": "changed" },
+      { "id": "submit", "label": "submit_claim", "sub": "lists the steps", "col": 2, "row": 1, "change": "new" },
+      { "id": "policies", "label": "find_policy", "sub": "policies.py", "col": 3, "row": 0, "change": "same" },
+      { "id": "cover", "label": "check_cover", "sub": "cover.py", "col": 3, "row": 1, "change": "new" },
+      { "id": "repo", "label": "save_claim", "sub": "repository.py", "col": 3, "row": 2, "change": "changed" },
+      { "id": "notify", "label": "notify_customer", "sub": "notify.py", "col": 3, "row": 3, "change": "new" },
+      { "id": "table", "label": "claims table", "sub": "migration 0042", "col": 4, "row": 2, "change": "new" }
+    ],
+    "edges": [
+      { "from": "screen", "to": "route", "label": "sends claim", "change": "new" },
+      { "from": "route", "to": "submit", "label": "hands over", "change": "new" },
+      { "from": "submit", "to": "policies", "label": "looks up", "change": "new" },
+      { "from": "submit", "to": "cover", "label": "asks if covered", "change": "new" },
+      { "from": "submit", "to": "repo", "label": "stores", "change": "new" },
+      { "from": "submit", "to": "notify", "label": "sends email", "change": "new" },
+      { "from": "repo", "to": "table", "label": "inserts a row", "change": "new" }
+    ]
+  },
+  "stories": [
+    {
+      "title": "A covered claim",
+      "kind": "main",
+      "says": "The path the story describes. It works, and a test proves it.",
+      "lanes": [
+        { "id": "customer", "label": "Customer" },
+        { "id": "screen", "label": "Confirm screen" },
+        { "id": "api", "label": "POST /claims" },
+        { "id": "submit", "label": "submit_claim" },
+        { "id": "db", "label": "Database" }
+      ],
+      "steps": [
+        { "from": "customer", "to": "screen", "label": "presses Submit", "detail": "The customer has checked the summary of the claim.", "stop": "confirm" },
+        { "from": "screen", "to": "api", "label": "POST the claim", "detail": "The claim travels as JSON. FastAPI refuses it when a required field is missing.", "stop": "route" },
+        { "from": "api", "to": "submit", "label": "submit_claim(request)", "detail": "Only the request is passed on. Who is signed in is not.", "stop": "facade" },
+        { "from": "submit", "to": "db", "label": "find the policy", "detail": "Looked up by the policy number in the request.", "stop": "facade" },
+        { "from": "submit", "to": "submit", "label": "check the cover", "detail": "The incident has to fall inside the policy period, and be of a kind it covers.", "stop": "cover" },
+        { "from": "submit", "to": "db", "label": "insert the claim", "detail": "One row, saved right away.", "stop": "save" },
+        { "from": "api", "to": "screen", "label": "201, the claim", "detail": "The screen shows the claim number, and an email follows.", "stop": "route" }
+      ]
+    },
+    {
+      "title": "Submit pressed twice",
+      "kind": "failure",
+      "says": "A slow connection and an impatient customer: two claims for one incident.",
+      "lanes": [
+        { "id": "customer", "label": "Customer" },
+        { "id": "screen", "label": "Confirm screen" },
+        { "id": "api", "label": "POST /claims" },
+        { "id": "db", "label": "Database" }
+      ],
+      "steps": [
+        { "from": "customer", "to": "screen", "label": "presses Submit", "detail": "The button stays active while the first request is on its way.", "stop": "confirm" },
+        { "from": "screen", "to": "api", "label": "POST the claim", "detail": "The first request.", "stop": "route" },
+        { "from": "customer", "to": "screen", "label": "presses Submit again", "detail": "Nothing on the screen says that it is busy.", "stop": "confirm", "problem": true },
+        { "from": "screen", "to": "api", "label": "POST the same claim", "detail": "Nothing marks it as the same request.", "stop": "route", "problem": true },
+        { "from": "api", "to": "db", "label": "insert claim 1", "detail": "The first claim is saved.", "stop": "save" },
+        { "from": "api", "to": "db", "label": "insert claim 2", "detail": "The table accepts it: no unique key covers a repeated request.", "stop": "table", "problem": true }
+      ]
+    },
+    {
+      "title": "Someone else’s policy",
+      "kind": "failure",
+      "says": "A signed-in customer sends a policy number that is not theirs.",
+      "lanes": [
+        { "id": "customer", "label": "Other customer" },
+        { "id": "api", "label": "POST /claims" },
+        { "id": "submit", "label": "submit_claim" },
+        { "id": "db", "label": "Database" }
+      ],
+      "steps": [
+        { "from": "customer", "to": "api", "label": "POST with another policy", "detail": "The sender is signed in, so the endpoint lets them in.", "stop": "route" },
+        { "from": "api", "to": "submit", "label": "submit_claim(request)", "detail": "The signed-in user is known here, and then dropped.", "stop": "route", "problem": true },
+        { "from": "submit", "to": "db", "label": "find the policy", "detail": "Found by number only. Nobody asks whose it is.", "stop": "facade", "problem": true },
+        { "from": "submit", "to": "db", "label": "insert the claim", "detail": "A claim now exists on a stranger’s policy.", "stop": "save", "problem": true }
+      ]
+    }
+  ],
+  "standards": [
+    {
+      "rule": "Check permissions on every request",
+      "source": "OWASP Authorization Cheat Sheet",
+      "status": "missing",
+      "expected": "The policy belongs to the signed-in customer, checked before anything else.",
+      "found": "The user is loaded in the route and never used.",
+      "stop": "route"
+    },
+    {
+      "rule": "A repeated request has one effect",
+      "source": "docs/guides/new-endpoint.md",
+      "status": "missing",
+      "expected": "An idempotency key on every endpoint that creates something.",
+      "found": "No key in the request, the code or the table.",
+      "stop": "save"
+    },
+    {
+      "rule": "One transaction for each request",
+      "source": ".claude/rules/database.md",
+      "status": "broken",
+      "expected": "The route commits once, at the end.",
+      "found": "The repository commits by itself.",
+      "stop": "save"
+    },
+    {
+      "rule": "Start every feature with a facade that lists its steps",
+      "source": ".claude/rules/structure.md",
+      "status": "met",
+      "expected": "One function that reads like an index.",
+      "found": "submit_claim lists four steps and decides nothing itself.",
+      "stop": "facade"
+    },
+    {
+      "rule": "Business rules live in the service",
+      "source": ".claude/rules/structure.md",
+      "status": "met",
+      "expected": "No decisions in the route or the repository.",
+      "found": "The cover decision has its own file.",
+      "stop": "cover"
+    }
+  ],
+  "risks": [
+    {
+      "title": "A customer claims on someone else’s policy",
+      "level": "critical",
+      "tag": "Permission",
+      "node": "route",
+      "stop": "route",
+      "fails": "Any signed-in customer who knows or guesses a policy number can submit a claim on it.",
+      "notice": "Nobody would, until the real customer complains. It looks like a normal claim.",
+      "undo": "By hand: find the claims where the sender does not own the policy."
+    },
+    {
+      "title": "One incident becomes two claims",
+      "level": "high",
+      "tag": "Duplicates",
+      "node": "repo",
+      "stop": "save",
+      "fails": "A double click or a retry inserts a second row, and both can be paid out.",
+      "notice": "A claim handler sees two claims with the same date, if both land on the same desk.",
+      "undo": "Merge them by hand. Adding a unique key later first needs a clean-up."
+    },
+    {
+      "title": "A claim is saved without confirmation",
+      "level": "medium",
+      "tag": "Rule on the screen only",
+      "node": "screen",
+      "stop": "confirm",
+      "fails": "The mobile app or a script can call the endpoint and skip the confirmation screen.",
+      "notice": "Not visible: the claim does not record whether it was confirmed.",
+      "undo": "Not possible for past claims, since nothing was recorded."
+    }
+  ],
+  "design": {
+    "source": { "label": "docs/designs/claims-request-flow.html, agreed on 2 March" },
+    "rows": [
+      { "topic": "Who may claim", "status": "missing", "agreed": "Check that the policy is the customer’s", "decide": "Add the check now, or block the merge until it is there?", "stop": "route" },
+      { "topic": "Confirmation", "status": "different", "agreed": "The server refuses a claim that is not confirmed", "built": "Only the screen asks for confirmation", "decide": "Is the screen enough, or does the server have to know?", "stop": "confirm" },
+      { "topic": "Cover", "status": "same", "agreed": "Check the period, then the kind of incident", "built": "Check the period, then the kind of incident", "stop": "cover" },
+      { "topic": "Saving", "status": "different", "agreed": "One claim for each idempotency key", "built": "One claim for each request", "decide": "Add the key to the table before the first real claims come in?", "stop": "save" },
+      { "topic": "Email to the customer", "status": "extra", "built": "Sends an email after saving", "decide": "Useful, but not in the design: keep it, and add it to the design?", "stop": "facade" }
+    ]
+  },
+  "onboarding": {
+    "start": "A claim is a customer telling us that something happened. This module takes it from the screen to the database, and decides on the way if the policy covers it.",
+    "read": ["facade", "cover", "save", "route", "confirm"],
+    "words": [
+      { "word": "Policy", "means": "The contract: what is covered, and from when to when." },
+      { "word": "Incident", "means": "What happened, and on which date." },
+      { "word": "Cover", "means": "Whether the policy pays for this kind of incident on that date." },
+      { "word": "Facade", "means": "The one function that lists the steps of a feature." }
+    ],
+    "traps": [
+      "The end date of a policy is part of the period.",
+      "Emails go out from notify.py only. Never send one from the repository."
+    ],
+    "try": ["Run the tests: pytest tests/test_submit_claim.py", "Submit a claim in the local app, then look at the new row in the claims table"]
+  },
+  "diagrams": [
+    {
+      "view": "story",
+      "file": "diagrams/submit-a-claim.html",
+      "title": "Full request flow",
+      "says": "Every call, transaction and answer, drawn with the Technical Design Kit."
+    }
+  ],
+  "checks": [
+    { "name": "Tests", "result": "3 passed", "ok": true },
+    { "name": "Ruff", "result": "clean", "ok": true },
+    { "name": "Type check", "result": "clean", "ok": true }
+  ],
+  "explain": [
+    { "question": "Which problem does this solve, and for whom?", "answer": "A customer can submit a claim without calling, and sees a summary first so it does not happen by accident." },
+    { "question": "What must always stay true?", "answer": "One incident gives one claim, on a policy of the person who sends it, and only after they confirmed. Today the code guarantees none of the three." },
+    { "question": "How does it fail, and who notices?", "answer": "Two requests give two claims, and a wrong policy number gives a claim on a stranger’s policy. Neither raises an error, so only a person would notice." },
+    { "question": "How do we roll it back?", "answer": "Hide the screen and remove the route. The claims table can stay. Claims already submitted have to be handled by hand." }
+  ],
+  "not_checked": ["The app was not started: what the screens do is read from the code.", "The email text was not reviewed."]
+}

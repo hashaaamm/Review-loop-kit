@@ -1,7 +1,7 @@
 {
   "name": "review-loop-kit",
   "version": "0.1.0",
-  "description": "Skills that help an AI-native development pipeline learn from its own code reviews: one after each merge, and a retrospective over many. They propose small changes; a person decides.",
+  "description": "Skills that help an AI-native development pipeline learn from its own code reviews: one after each merge, a retrospective over many, and a visual walkthrough that explains a change before the review. A person decides.",
   "author": {
     "name": "hashaaamm",
     "url": "https://github.com/hashaaamm"
