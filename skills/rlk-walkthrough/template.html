@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>__TITLE__</title>
+<style>
+/* look: start. The same in every page of this repository; scripts/check_skills.py compares them. */
+/* One file, no requests: it opens from disk, and nothing in it leaves the computer.
+   The look of the "Code review in the AI era" slides: cyan is the pipeline, amber is people, red is a mistake. */
+:root {
+  --page: #0e1116; --dot: rgba(255,255,255,.045); --surface: #161b23; --sunk: #0f1319; --raised: #1f2631; --line: #2a3240;
+  --ink: #eeece6; --muted: #9aa5b5; --cyan: #4fd1e8; --mint: #9be8c8; --amber: #f2b13d; --red: #ff6b5e; --good: #6fdca4;
+  --cyan-soft: rgba(79,209,232,.13); --amber-soft: rgba(242,177,61,.14); --red-soft: rgba(255,107,94,.15); --good-soft: rgba(76,195,138,.16);
+  --c1: #d18f1f; --c2: #1fa5ba; --c3: #8a5cd6; --on: #04161b; --on-c3: #ffffff; --empty: #232b37;
+  --glow: radial-gradient(900px 460px at 85% -120px, rgba(79,209,232,.17), transparent 65%), radial-gradient(700px 420px at 0% 40px, rgba(255,107,94,.08), transparent 60%);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --page: #f6f8fb; --dot: rgba(16,20,27,.05); --surface: #ffffff; --sunk: #f2f5f9; --raised: #ffffff; --line: #dfe5ed;
+  --ink: #10141b; --muted: #546073; --cyan: #0b7490; --mint: #0f8a6b; --amber: #9a5200; --red: #cf3529; --good: #15754a;
+  --cyan-soft: #dcf3f8; --amber-soft: #fdf0d9; --red-soft: #fde6e3; --good-soft: #dcf5e8;
+  --c1: #d97706; --c2: #0891b2; --c3: #7c3aed; --on: #ffffff; --on-c3: #ffffff; --empty: #e8edf3;
+  --glow: radial-gradient(900px 460px at 85% -120px, rgba(8,145,178,.13), transparent 65%), radial-gradient(700px 420px at 0% 40px, rgba(224,69,58,.06), transparent 60%);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body { margin: 0; color: var(--ink); font: 17px/1.55 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif; letter-spacing: -.006em;
+  background: var(--glow) no-repeat, radial-gradient(var(--dot) 1px, transparent 1px) 0 0 / 26px 26px, var(--page); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1, h2, h3, .big { font-family: "Bricolage Grotesque", Inter, "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif; }
+h1 { font-size: clamp(38px, 6vw, 68px); line-height: 1.02; letter-spacing: -.042em; font-weight: 700; text-wrap: balance; max-width: 20ch; }
+h2 { font-size: clamp(30px, 3.8vw, 42px); line-height: 1.08; letter-spacing: -.035em; font-weight: 700; }
+h3 { font-size: 20px; line-height: 1.3; letter-spacing: -.018em; font-weight: 650; }
+a { color: var(--cyan); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
+button, select, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+.wrap { width: min(1140px, 100% - 40px); margin: 0 auto; }
+.muted { color: var(--muted); }
+.small { font-size: 15px; }
+.plain { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 7px 16px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.plain:hover { border-color: var(--cyan); }
+.plain.main { background: linear-gradient(110deg, var(--cyan), var(--mint)); border-color: transparent; color: var(--on); padding: 11px 22px; font-weight: 700; }
+.mark { display: inline-block; border-radius: 99px; padding: 2px 11px; font-size: 14.5px; font-weight: 600; white-space: nowrap; background: var(--empty); color: var(--muted); }
+.mark.good { background: var(--good-soft); color: var(--good); }
+.mark.bad { background: var(--red-soft); color: var(--red); }
+.mark.you { background: var(--amber-soft); color: var(--amber); }
+/* look: end */
+/* The walkthrough's own parts */
+.bar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--page) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; align-items: center; gap: 8px; min-height: 60px; }
+.bar nav { display: flex; gap: 2px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
+.bar nav::-webkit-scrollbar { display: none; }
+.bar nav button { border: 0; background: none; padding: 7px 13px; border-radius: 99px; color: var(--muted); white-space: nowrap; font-size: 15px; font-weight: 600; }
+.bar nav button:hover { color: var(--ink); }
+.bar nav button[aria-current="true"] { background: var(--cyan-soft); color: var(--cyan); }
+
+header { padding: 68px 0 34px; }
+.about { margin-top: 18px; color: var(--muted); }
+.short { margin-top: 26px; font-size: clamp(19px, 2vw, 22px); line-height: 1.48; max-width: 48em; letter-spacing: -.012em; }
+.example { margin-top: 18px; display: inline-block; padding: 5px 13px; border-radius: 99px; background: var(--amber-soft); color: var(--amber); font-weight: 600; font-size: 15px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 26px 30px; min-width: 0; }
+.top { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-top: 34px; }
+.top .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+blockquote { margin: 16px 0 10px; padding: 16px 20px; border-radius: 14px; background: var(--sunk); font-size: 18px; line-height: 1.45; }
+.big { font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -.04em; text-transform: capitalize; }
+.big.high, .big.critical { color: var(--red); } .big.medium { color: var(--amber); } .big.low { color: var(--good); }
+.top .panel > p + p { margin-top: 10px; }
+
+/* Choosing a view */
+.pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 22px; }
+.pick button { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 15px 18px; display: grid; gap: 2px; align-content: start; }
+.pick button:hover { border-color: var(--cyan); }
+.pick button[aria-current="true"] { background: var(--cyan-soft); border-color: var(--cyan); }
+.pick b { font-size: 17px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.pick b small { font-size: 13.5px; font-weight: 600; color: var(--cyan); white-space: nowrap; }
+.pick span { font-size: 15px; line-height: 1.35; color: var(--muted); }
+
+section { padding: 60px 0 0; }
+.lead { color: var(--muted); max-width: 66ch; margin: 8px 0 24px; }
+.side { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.side > .stop { position: sticky; top: 76px; }
+.scroll { overflow-x: auto; }
+.stack { display: grid; gap: 10px; min-width: 0; }
+
+/* One stop: what a view points at */
+.stop h3 { margin: 10px 0 2px; }
+.stop .where { font: 14px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.stop dl { margin: 14px 0 0; display: grid; gap: 10px; } .stop dt { font-size: 14.5px; font-weight: 600; color: var(--muted); } .stop dd { margin: 0; }
+.stop .think { margin-top: 16px; padding: 14px 18px; border-radius: 14px; background: var(--amber-soft); }
+.stop .think b { color: var(--amber); display: block; font-size: 14.5px; }
+pre { margin: 16px 0 0; padding: 14px 0; border-radius: 14px; background: var(--sunk); overflow-x: auto; font: 13.5px/1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0; }
+pre span { display: block; padding: 0 16px 0 calc(16px + 2.6em); text-indent: -2.6em; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre i { font-style: normal; display: inline-block; width: 2.6em; text-indent: 0; color: var(--muted); user-select: none; }
+pre .hot { background: var(--amber-soft); }
+.wide { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; } .wide pre { margin-top: 0; align-self: start; }
+.walk { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.walk > span { display: flex; gap: 8px; min-width: 0; } .walk > span:first-child { flex-direction: column; gap: 0; font-size: 15px; line-height: 1.35; }
+.stop .walk b { display: none; }
+.foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+.plain[aria-pressed="true"] { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.plain:disabled { opacity: .4; cursor: default; border-color: var(--line); }
+
+/* Rows that select a stop */
+.item { display: block; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 17px 20px; }
+button.item:hover { border-color: var(--cyan); }
+.item[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+.item .row { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.item h3 { font-size: 18px; } .item p { margin-top: 5px; font-size: 15.5px; } .item p b { font-weight: 600; }
+.item.gap .mark { background: var(--surface); }
+.foot .plain.main { padding: 7px 18px; }
+.item.gap { border-style: dashed; border-color: var(--amber); background: var(--amber-soft); }
+.item.bad { border-color: color-mix(in srgb, var(--red) 55%, var(--line)); }
+.item.gap[aria-pressed="true"], .item.bad[aria-pressed="true"] { border-color: var(--cyan); border-style: solid; }
+
+/* Where it came from */
+.change { display: grid; grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); align-items: stretch; }
+.change > i { align-self: center; height: 2px; background: var(--muted); margin: 0 9px 0 5px; position: relative; opacity: .6; }
+.change > i::after { content: ""; position: absolute; right: -5px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--muted); border-right: 0; }
+.change .was { background: linear-gradient(var(--red-soft), var(--red-soft)), var(--surface); border-color: transparent; } .change .will { background: linear-gradient(var(--good-soft), var(--good-soft)), var(--surface); border-color: transparent; }
+.change h3 { font-size: 16px; margin-bottom: 4px; } .was h3 { color: var(--red); } .will h3 { color: var(--good); }
+.sub-head { margin: 34px 0 14px; }
+.origin { list-style: none; padding: 0; margin: 0; }
+.origin li { position: relative; padding: 0 0 22px 34px; }
+.origin li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--page); border: 3px solid var(--cyan); z-index: 1; }
+.origin li:not(:last-child)::after { content: ""; position: absolute; left: 10px; top: 14px; bottom: -8px; width: 2px; background: var(--line); }
+.origin li.self::before { border-color: var(--muted); }
+.origin p { margin-top: 3px; } .origin .mark { margin-right: 8px; }
+.wish { font-size: 20px; line-height: 1.5; margin-top: 16px; } .wish b { color: var(--cyan); font-weight: 650; }
+
+/* Goal, code, proof */
+.chain { display: grid; gap: 10px; }
+.link { display: grid; grid-template-columns: minmax(0, 1.25fr) 34px minmax(0, 1.2fr) 34px minmax(0, 1fr); align-items: stretch; }
+.link > div { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 13px 17px; display: grid; gap: 7px; align-content: center; justify-items: start; }
+.link > i { align-self: center; height: 2px; background: var(--muted); margin: 0 9px 0 5px; position: relative; opacity: .6; }
+.link > i::after { content: ""; position: absolute; right: -5px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--muted); border-right: 0; }
+.link .proven { background: var(--good-soft); border-color: transparent; } .link .partly { background: var(--amber-soft); border-color: transparent; } .link .missing { background: transparent; border: 1.5px dashed var(--red); }
+.link .proven b { color: var(--good); } .link .partly b { color: var(--amber); } .link .missing b { color: var(--red); }
+.heads { display: grid; grid-template-columns: minmax(0, 1.25fr) 34px minmax(0, 1.2fr) 34px minmax(0, 1fr); font-size: 15px; font-weight: 600; color: var(--muted); }
+.jump { border: 0; background: none; padding: 0; color: var(--cyan); text-align: left; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* Drawings */
+svg.draw { display: block; width: 100%; height: auto; }
+.draw text { fill: var(--ink); font-size: 15px; font-weight: 600; } .draw .sub { fill: var(--muted); font-size: 13.5px; font-weight: 400; }
+.draw .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.draw .new .box { fill: var(--good-soft); stroke: var(--good); } .draw .changed .box { fill: var(--amber-soft); stroke: var(--amber); } .draw .removed .box { fill: var(--red-soft); stroke: var(--red); stroke-dasharray: 5 4; }
+.draw .hit .box { fill: var(--red-soft); stroke: var(--red); }
+.draw g[tabindex] { cursor: pointer; } .draw g[tabindex]:hover .box, .draw .on .box { stroke: var(--cyan); stroke-width: 3; }
+.draw g:focus-visible { outline: none; } .draw g:focus-visible .box { stroke: var(--cyan); stroke-width: 3; }
+.draw .wire { fill: none; stroke: var(--muted); stroke-width: 1.6; opacity: .75; } .draw .wire.new { stroke: var(--good); opacity: 1; } .draw .wire.removed { stroke: var(--red); stroke-dasharray: 5 4; }
+.draw .tag { font-size: 13.5px; font-weight: 500; fill: var(--muted); } .draw .back { fill: var(--surface); }
+.draw .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.draw .msg { cursor: pointer; } .draw .msg text { font-size: 14px; font-weight: 500; } .draw .msg path { stroke: var(--cyan); stroke-width: 2; fill: none; } .draw .msg .tip { fill: var(--cyan); stroke: none; }
+.draw .msg.bad path { stroke: var(--red); } .draw .msg.bad .tip { fill: var(--red); } .draw .msg.bad text { fill: var(--red); }
+.draw .msg .area { fill: transparent; } .draw .msg.on .area { fill: var(--cyan-soft); } .draw .msg.bad.on .area { fill: var(--red-soft); } .draw .msg.later { opacity: .38; }
+.draw .msg .back { fill: var(--surface); } .draw .msg.on .back { fill: none; }
+.swipe { display: none; margin-top: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.mark.new { background: var(--good-soft); color: var(--good); } .mark.changed { background: var(--amber-soft); color: var(--amber); } .mark.removed { background: var(--red-soft); color: var(--red); }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.tabs button { border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 6px 15px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.tabs button:hover { color: var(--ink); } .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.now { margin-top: 14px; padding: 16px 18px; border-radius: 14px; background: var(--sunk); } .now.bad { background: var(--red-soft); }
+.now p { margin-top: 3px; font-size: 16px; }
+
+/* Agreed next to built */
+.pairs { display: grid; gap: 10px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1fr); gap: 10px; align-items: stretch; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
+.pair > span { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 13px 17px; font-size: 16px; }
+.pair > em { font-style: normal; align-self: center; justify-self: center; }
+.pair:hover > span, .pair[aria-pressed="true"] > span { border-color: var(--cyan); }
+.pair .void { border: 1.5px dashed var(--red); background: transparent; color: var(--red); }
+.pair b { display: block; font-size: 14.5px; color: var(--muted); font-weight: 600; }
+.ask { margin-top: 16px; background: linear-gradient(var(--amber-soft), var(--amber-soft)), var(--surface); border-color: color-mix(in srgb, var(--amber) 38%, transparent); }
+.ask h3 { color: var(--amber); } .ask ul { padding-left: 20px; display: grid; gap: 8px; margin-top: 12px; }
+
+.meter { display: flex; gap: 4px; height: 44px; margin-bottom: 16px; }
+.meter div { border-radius: 8px; padding: 0 14px; line-height: 44px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 44px; }
+.meter .proven { background: var(--good-soft); color: var(--good); } .meter .partly { background: var(--amber-soft); color: var(--amber); } .meter .missing { background: var(--red-soft); color: var(--red); }
+.item ul { list-style: none; padding: 0; margin-top: 8px; display: grid; gap: 5px; font-size: 15.5px; } .item li { overflow-wrap: anywhere; }
+
+/* Test it yourself */
+.tests { display: grid; gap: 12px; margin-top: 16px; }
+.test { padding: 22px 26px; } .test > .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 16px; flex-wrap: wrap; }
+.test > .row > div:first-child { flex: 1 1 320px; } .test > .row > div:last-child { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.todo { list-style: none; counter-reset: t; padding: 0; margin: 18px 0 0; display: grid; gap: 20px; }
+.todo li { counter-increment: t; position: relative; padding-left: 42px; min-width: 0; }
+.todo li::before { content: counter(t); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--cyan-soft); color: var(--cyan); font-size: 14.5px; font-weight: 700; }
+.cmd { position: relative; margin-top: 8px; } .cmd pre { margin: 0; padding: 14px 92px 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmd .plain { position: absolute; right: 8px; top: 8px; padding: 4px 13px; font-size: 14px; }
+.cmd details { background: var(--sunk); border-radius: 14px; } .cmd summary { cursor: pointer; padding: 12px 92px 12px 16px; font-size: 15px; } .cmd details pre { max-height: 420px; overflow: auto; }
+.see { margin-top: 8px; font-size: 15.5px; } .see b { color: var(--good); font-weight: 600; }
+.test h4 { margin: 24px 0 0; font-size: 16px; }
+
+.path { list-style: none; padding: 0; counter-reset: n; display: grid; gap: 0; }
+.path li { counter-increment: n; position: relative; padding: 0 0 12px 50px; }
+.path li::before { content: counter(n); position: absolute; left: 0; top: 13px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--cyan); color: var(--on); font-weight: 700; z-index: 1; }
+.path li:not(:last-child)::after { content: ""; position: absolute; left: 15px; top: 40px; bottom: -14px; width: 2px; background: var(--line); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.cols ul { padding-left: 20px; display: grid; gap: 7px; margin-top: 10px; }
+.cols dl { margin: 10px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; } .cols dt { font-weight: 600; } .cols dd { margin: 0; color: var(--muted); }
+
+/* A diagram of the Technical Design Kit is a page of its own size, so it gets the whole window */
+.title { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+.title div { display: flex; gap: 8px; flex-wrap: wrap; }
+#full { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--page); color: var(--ink); }
+#full[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#full .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+#full iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+.gate details { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 10px; }
+.gate summary { cursor: pointer; padding: 18px 22px; font-weight: 600; font-size: 18px; }
+.gate details > div { padding: 0 22px 20px; }
+.out textarea { display: block; width: 100%; min-height: 130px; margin: 14px 0; background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 12px 15px; font: 14.5px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+footer { margin-top: 80px; padding: 40px 0 72px; border-top: 1px solid var(--line); font-size: 15.5px; color: var(--muted); }
+footer h3 { font-size: 17px; color: var(--ink); } footer .cols { margin: 0; gap: 28px 48px; }
+
+@media (max-width: 900px) {
+  .top, .side, .wide, .cols, .change { grid-template-columns: minmax(0, 1fr); }
+  .change { gap: 10px; } .change > i { display: none; }
+  .side > .stop { position: static; }
+  .wide pre { margin-top: 18px; }
+  .pick { grid-template-columns: 1fr 1fr; }
+  .panel { padding: 22px 18px; }
+  header { padding-top: 44px; } section { padding-top: 48px; }
+  .map svg.draw { min-width: 860px; } .swipe { display: block; }
+}
+@media (max-width: 620px) {
+  .pick { grid-template-columns: 1fr; }
+  .heads { display: none; } .link { grid-template-columns: minmax(0, 1fr); gap: 6px; } .link > i { display: none; }
+  .pair { grid-template-columns: minmax(0, 1fr); gap: 5px; margin-bottom: 14px; } .pair > em { justify-self: start; } .pair.small { display: none; }
+  .flow svg.draw { min-width: 560px; }
+  .walk { flex-wrap: wrap; }
+  .meter div { padding: 0 8px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { .bar, .pick, .out, .foot { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <nav aria-label="Views" id="nav"></nav>
+  <button class="plain" id="theme" type="button">Dark</button>
+</div></div>
+<main class="wrap" id="page"></main>
+<dialog id="full" aria-label="Diagram"><div class="row"><h3></h3><form method="dialog"><button class="plain">Close</button></form></div></dialog>
+<script type="application/json" id="data">__DATA__</script>
+<script type="application/json" id="kit">__KIT__</script>
+<script>
+(function () {
+  "use strict";
+  var W = JSON.parse(document.getElementById("data").textContent);
+  var KIT = JSON.parse(document.getElementById("kit").textContent);
+  var VIEWS = {
+    intent: ["Intent", "Why does this exist?"], map: ["Map", "Where is everything?"], story: ["Story", "How does it work?"],
+    standards: ["Standards", "Is it good?"], risk: ["Risk", "What could hurt us?"], design: ["Design vs. built", "Is it what we agreed?"],
+    proof: ["Proof", "How do we know it works?"], onboarding: ["Onboarding", "How do I learn this part?"]
+  };
+  var PART = { intent: "criteria", map: "map", story: "stories", standards: "standards", risk: "risks", design: "design", proof: "criteria", onboarding: "onboarding" };
+  var PROOF = { proven: ["good", "Proven"], partly: ["you", "Partly proven"], missing: ["bad", "Not proven"] };
+  var made = Object.keys(VIEWS).filter(function (v) { return W.views.indexOf(v) >= 0; });
+  var page = document.getElementById("page"), nav = document.getElementById("nav");
+  var stops = {}, unclear = {}, cannot = {}, results = {}, view = "", stopId = W.stops[0].id, story = 0, step = 0;
+  W.stops.forEach(function (s) { stops[s.id] = s; });
+
+  function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function link(s) { return s ? (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + "</a>" : esc(s.label)) : ""; }
+  function mark(kind, text) { return '<span class="mark ' + kind + '">' + esc(text) + "</span>"; }
+  function $(q) { return page.querySelector(q); }
+  function each(q, fn) { Array.prototype.forEach.call(page.querySelectorAll(q), fn); }
+  function where(s) {
+    var text = esc(s.file + ":" + s.line);
+    return W.code_url && s.change !== "removed" ? '<a href="' + esc(W.code_url + s.file.split("/").map(encodeURIComponent).join("/") + "#L" + s.line) + '" target="_blank" rel="noopener">' + text + "</a>" : text;
+  }
+  function jump(id) { return '<button class="jump" type="button" data-stop="' + esc(id) + '">' + esc(stops[id].title) + "</button>"; }
+
+  /* ---- one stop ---- */
+  function code(s) {
+    if (!s.code) return "";
+    return "<pre tabindex=\"0\" aria-label=\"Code\">" + s.code.split("\n").map(function (l, i) {
+      return "<span" + ((s.hot || []).indexOf(i + 1) >= 0 ? ' class="hot"' : "") + "><i>" + (s.line + i) + "</i>" + (esc(l) || " ") + "</span>";
+    }).join("") + "</pre>";
+  }
+  function stopBox(wide) {
+    var s = stops[stopId];
+    var text = "<div>" + mark(s.change, s.change === "same" ? "Not changed" : s.change.charAt(0).toUpperCase() + s.change.slice(1)) +
+      "<h3>" + esc(s.title) + '</h3><p class="where">' + where(s) + "</p>" +
+      "<dl><div><dt>What it does</dt><dd>" + esc(s.what) + "</dd></div><div><dt>Why it is here</dt><dd>" + esc(s.why) + "</dd></div></dl>";
+    var think = '<div class="think"><b>Think about this</b>' + esc(s.question) + "</div>";
+    var foot = '<div class="foot"><button class="plain" type="button" data-unclear aria-pressed="' + !!unclear[s.id] + '">' + (unclear[s.id] ? "Marked unclear" : "This is unclear") + "</button></div>";
+    return wide ? '<div class="wide">' + text + think + foot + "</div><div>" + code(s) + "</div></div>" : text + code(s) + think + foot + "</div>";
+  }
+  /* Previous and Next: on top of what they move through, so nobody has to scroll for them */
+  function walkBar() {
+    var n = W.stops.indexOf(stops[stopId]);
+    return '<span><span class="muted">Stop ' + (n + 1) + " of " + W.stops.length + "</span><b>" + esc(stops[stopId].title) + '</b></span><span><button class="plain" type="button" data-go="-1"' + (n ? "" : " disabled") + '>Previous</button><button class="plain" type="button" data-go="1"' + (n < W.stops.length - 1 ? "" : " disabled") + ">Next</button></span>";
+  }
+  function box(wide, bar) { return '<div class="panel stop">' + (bar === false ? "" : '<div class="walk"></div>') + '<div id="stop" data-wide="' + (wide ? 1 : "") + '" aria-live="polite"></div></div>'; }
+  function select(id, card) {
+    if (!stops[id]) return;
+    stopId = id;
+    var el = $("#stop");
+    if (el) el.innerHTML = stopBox(el.dataset.wide);
+    each(".walk", function (w) { w.innerHTML = walkBar(); });
+    card = card && card.dataset.pick ? card : $('[data-pick="' + CSS.escape(id) + '"]');
+    each("[data-pick]", function (b) { b.setAttribute("aria-pressed", b === card); });
+    each("[data-node]", function (g) { g.classList.toggle("on", g.dataset.node === stops[id].node); });
+    each(".map", function (m) {
+      var on = m.querySelector(".on"), a = on && on.getBoundingClientRect(), b = m.getBoundingClientRect();
+      if (on) m.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
+    });
+  }
+
+  /* ---- drawings ---- */
+  function nodeStop(id) { return W.stops.filter(function (s) { return s.node === id; })[0]; }
+  function drawMap(paint, says) {
+    var M = W.map, w = 174, h = 62, gx = 140, gy = 46, at = {}, cols = 0, rows = 0;
+    M.nodes.forEach(function (n) { cols = Math.max(cols, n.col + 1); rows = Math.max(rows, n.row + 1); at[n.id] = { x: 4 + n.col * (w + gx), y: 4 + n.row * (h + gy), c: n.col, r: n.row }; });
+    var width = cols * (w + gx) - gx + 8, height = rows * (h + gy) - gy + 8, wires = "", tags = "";
+    M.edges.forEach(function (e) {
+      var a = at[e.from], b = at[e.to], x1, y1, x2, y2, d;
+      if (a.c === b.c) {
+        var down = b.r > a.r ? 1 : -1;
+        x1 = x2 = a.x + w / 2; y1 = a.y + (down > 0 ? h : 0); y2 = b.y + (down > 0 ? 0 : h) - 6 * down; d = "M" + x1 + " " + y1 + "V" + y2;
+      } else {
+        var right = b.c > a.c ? 1 : -1;
+        x1 = a.x + (right > 0 ? w : 0); x2 = b.x + (right > 0 ? 0 : w) - 6 * right; y1 = a.y + h / 2; y2 = b.y + h / 2;
+        d = "M" + x1 + " " + y1 + "C" + (x1 + x2) / 2 + " " + y1 + " " + (x1 + x2) / 2 + " " + y2 + " " + x2 + " " + y2;
+      }
+      /* The label sits past the middle, so that lines from one box do not share a spot */
+      var kind = paint ? "" : e.change || "", late = a.c !== b.c && a.r !== b.r, mx = x1 + (x2 - x1) * (late ? .572 : .5), my = y1 + (y2 - y1) * (late ? .648 : .5), tw = e.label.length * 6.9 + 8;
+      wires += '<path class="wire ' + kind + '" d="' + d + '" marker-end="url(#tip-' + (kind === "new" || kind === "removed" ? kind : "same") + ')"/>';
+      tags += '<rect class="back" x="' + (mx - tw / 2) + '" y="' + (my - 10) + '" width="' + tw + '" height="19" rx="5"/><text class="tag" text-anchor="middle" x="' + mx + '" y="' + (my + 4) + '">' + esc(e.label) + "</text>";
+    });
+    var tips = [["same", "--muted"], ["new", "--good"], ["removed", "--red"]].map(function (t) {
+      return '<marker id="tip-' + t[0] + '" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(' + t[1] + ')"/></marker>';
+    }).join("");
+    var boxes = M.nodes.map(function (n) {
+      var p = at[n.id], s = nodeStop(n.id), kind = paint ? paint(n) : n.change;
+      return '<g class="' + kind + '" data-node="' + esc(n.id) + '"' + (s ? ' tabindex="0" role="button" data-stop="' + esc(s.id) + '" aria-label="' + esc(n.label + ", " + (paint ? (kind ? "at risk" : "no risk found") : n.change)) + '"' : "") + ">" +
+        '<rect class="box" x="' + p.x + '" y="' + p.y + '" width="' + w + '" height="' + h + '" rx="13"/><text text-anchor="middle" x="' + (p.x + w / 2) + '" y="' + (p.y + (n.sub ? 27 : 36)) + '">' + esc(n.label) + "</text>" +
+        (n.sub ? '<text class="sub" text-anchor="middle" x="' + (p.x + w / 2) + '" y="' + (p.y + 46) + '">' + esc(n.sub) + "</text>" : "") + "</g>";
+    }).join("");
+    return '<div class="scroll map"><svg class="draw" viewBox="0 0 ' + width + " " + height + '" role="group" aria-label="' + esc(says) + '"><defs>' + tips + "</defs>" + wires + tags + boxes + '</svg></div><p class="small muted swipe">Scroll sideways to see the whole map.</p>';
+  }
+  function drawStory(S) {
+    var width = 640, n = S.lanes.length, pitch = width / n, top = 52, gap = 46, x = {}, height = top + S.steps.length * gap + 26;
+    S.lanes.forEach(function (l, i) { x[l.id] = pitch * (i + .5); });
+    var lanes = S.lanes.map(function (l) {
+      var bw = Math.min(pitch - 8, 126), c = x[l.id];
+      return '<line class="life" x1="' + c + '" x2="' + c + '" y1="38" y2="' + height + '"/><rect class="box" x="' + (c - bw / 2) + '" y="3" width="' + bw + '" height="35" rx="10"/><text text-anchor="middle" style="font-size:' + (n > 5 ? 11 : 13) + 'px" x="' + c + '" y="25">' + esc(l.label) + "</text>";
+    }).join("");
+    var steps = S.steps.map(function (s, i) {
+      var y = top + i * gap + 27, a = x[s.from], b = x[s.to], self = s.from === s.to, dir = b > a ? 1 : -1, tw = s.label.length * 7.3 + 34;
+      var mid = self ? a + 34 + tw / 2 : (a + b) / 2;
+      if (self && a + 34 + tw > width) mid = a - 12 - tw / 2;
+      mid = Math.max(tw / 2 + 2, Math.min(width - tw / 2 - 2, mid));
+      var ty = self ? y - 1 : y - 8;
+      return '<g class="msg' + (s.problem ? " bad" : "") + '" data-step="' + i + '" tabindex="0" role="button" aria-label="Step ' + (i + 1) + ": " + esc(s.label) + (s.problem ? ", a problem" : "") + '">' +
+        '<rect class="area" x="0" y="' + (y - 30) + '" width="' + width + '" height="' + (gap - 2) + '" rx="9"/>' +
+        (self ? '<path d="M' + a + " " + (y - 14) + "h24v18h-17" + '"/><path class="tip" d="M' + (a + 1) + " " + (y + 4) + 'l9 -5v10z"/>'
+          : '<path d="M' + a + " " + y + "H" + (b - 8 * dir) + '"/><path class="tip" d="M' + b + " " + y + "l" + (-9 * dir) + ' -5v10z"/>') +
+        '<rect class="back" x="' + (mid - tw / 2) + '" y="' + (ty - 13) + '" width="' + tw + '" height="17" rx="4"/><text text-anchor="middle" x="' + mid + '" y="' + ty + '">' + (i + 1) + ". " + esc(s.label) + "</text></g>";
+    }).join("");
+    return '<div class="scroll flow"><svg class="draw" viewBox="0 0 ' + width + " " + height + '" role="group" aria-label="' + esc(S.title) + ', step by step">' + lanes + steps + "</svg></div>";
+  }
+
+  /* ---- the views ---- */
+  function pickable(id, kind, inner) {
+    return id ? '<button type="button" class="item ' + kind + '" data-pick="' + esc(id) + '" data-stop="' + esc(id) + '">' + inner + "</button>" : '<div class="item ' + kind + '">' + inner + "</div>";
+  }
+  /* The way from the first request to this change */
+  function origin() {
+    var I = W.intent, list = I.origin || [], S = I.story;
+    function self(o) { return o.kind === "pull request" || o.kind === "commit"; }
+    return '<div class="change"><div class="panel was"><h3>What was wrong or missing before</h3><p>' + esc(I.before) + '</p></div><i></i><div class="panel will"><h3>What this should change</h3><p>' + esc(I.goal) + "</p></div></div>" +
+      (S ? '<div class="panel wish">As <b>' + esc(S.who) + "</b>, I want <b>" + esc(S.wants) + "</b>, so that <b>" + esc(S.so) + "</b>." + (S.source ? '<p class="small muted">' + esc(S.source) + "</p>" : "") + "</div>" : "") +
+      '<h3 class="sub-head">Where it came from</h3>' +
+      (list.every(self) ? '<div class="item gap" style="margin-bottom:18px"><h3>No request was found outside the change itself</h3><p>Only the people who made it say why, and only afterwards. Ask them where it came from.</p></div>' : "") +
+      '<ol class="origin">' + list.map(function (o) {
+        return "<li" + (self(o) ? ' class="self"' : "") + ">" + mark("", o.kind.charAt(0).toUpperCase() + o.kind.slice(1)) + "<b>" + link(o) + "</b>" + (o.date ? ' <span class="small muted">' + esc(o.date) + "</span>" : "") + "<p>" + esc(o.says) + "</p></li>";
+      }).join("") + "</ol>" + (I.searched ? '<p class="small muted">Looked in: ' + esc(I.searched.join("; ")) + "</p>" : "") + (I.outside ? '<p class="small muted">Not part of it: ' + esc(I.outside.join("; ")) + "</p>" : "");
+  }
+  /* Commands to copy. The whole test is one paste: it says each step as it goes, and works in bash and zsh */
+  var copies = [];
+  function copyButton(text, label, said) { copies.push(text); return '<button class="plain" type="button" data-copy="' + (copies.length - 1) + '" data-label="' + esc(label) + '" aria-label="' + esc(said || label) + '">' + esc(label) + "</button>"; }
+  function script(steps) {
+    return steps.filter(function (s) { return s.run; }).map(function (s) { return "echo '== " + s.do.replace(/'/g, "'\\''") + "'\n" + s.run; }).join("\n") + "\n";
+  }
+  /* A long script is there to copy, not to read: it opens on demand */
+  function commandText(run) {
+    var n = run.split("\n").length, text = "<pre>" + esc(run) + "</pre>";
+    return n > 14 ? "<details><summary>Show the script, " + n + " lines</summary>" + text + "</details>" : text;
+  }
+  function todo(steps) {
+    return '<ol class="todo">' + steps.map(function (s) {
+      return "<li><p>" + esc(s.do) + "</p>" + (s.run ? '<div class="cmd">' + commandText(s.run) + copyButton(s.run, "Copy", "Copy the command: " + s.do) + "</div>" : "") + '<p class="see"><b>You should see:</b> ' + esc(s.expect) + "</p></li>";
+    }).join("") + "</ol>";
+  }
+  function all(r) { return (r.setup || []).concat(r.steps); }
+  function testing() {
+    var T = W.testing, name = { passed: ["good", "Passed"], failed: ["bad", "Failed"], "not run": ["you", "Not run yet"] }, asked = {};
+    if (!T) return "";
+    copies = [];
+    (Array.isArray(W.criteria) ? W.criteria : []).forEach(function (c) { asked[c.id] = c.text; });
+    var head = '<h2 class="sub-head" style="margin-top:56px">Test it yourself</h2>';
+    if (T.none) return head + '<div class="panel"><p>' + esc(T.none) + "</p></div>";
+    return head + '<p class="lead">Run these against ' + esc(T.where) + ", never against production. Use one terminal for all of it: later steps use what earlier ones made." + (T.needs ? " You need: " + esc(T.needs.join(", ")) + "." : "") + '</p><div class="tests">' +
+      ((T.setup || []).length ? '<div class="panel test"><div class="row"><div><h3>First: set up</h3><p class="muted">Once, before the tests below.</p></div><div>' + copyButton(script(T.setup), "Copy all of the setup") + "</div></div>" + todo(T.setup) + "</div>" : "") +
+      T.runs.map(function (r, i) {
+        return '<div class="panel test"><div class="row"><div><h3>' + esc(r.title) + '</h3><p class="muted">' + esc(r.shows) + "</p>" + (r.proves || []).map(function (id) { return '<p class="small">Tests: ' + esc(asked[id] || id) + "</p>"; }).join("") + "</div><div>" + mark(name[r.status][0], name[r.status][1]) +
+          (script(all(r)).trim() ? copyButton(script(all(r)), "Copy the whole test", "Copy the whole test: " + r.title) : "") + "</div></div>" + todo(all(r)) +
+          ((r.cleanup || []).length ? "<h4>Clean up</h4>" + todo(r.cleanup) : "") +
+          '<div class="foot"><button class="plain" type="button" data-result="' + i + ':worked" aria-pressed="' + (results[i] === "worked") + '">It worked</button><button class="plain" type="button" data-result="' + i + ':failed" aria-pressed="' + (results[i] === "failed") + '">It failed</button><span class="small muted">Goes in your notes below.</span></div></div>';
+      }).join("") + ((T.teardown || []).length ? '<div class="panel test"><h3>When you are done with all of it</h3>' + todo(T.teardown) + "</div>" : "") + "</div>";
+  }
+  var DRAW = {
+    intent: function (list) {
+      return origin() + '<h3 class="sub-head">What was asked, and is it there?</h3><div class="chain"><div class="heads"><span>What was asked</span><i></i><span>Where it happens</span><i></i><span>Is it proven?</span></div>' + list.map(function (c) {
+        return '<div class="link"><div>' + esc(c.text) + '<span class="small muted">' + esc(c.source) + '</span></div><i></i><div>' + ((c.stops || []).map(jump).join("") || '<span class="muted">Nowhere in this change</span>') + "</div><i></i><div class=\"" + c.proof + '"><b>' + PROOF[c.proof][1] + "</b>" +
+          (c.gap ? '<span class="small">' + esc(c.gap) + "</span>" : "") + "</div></div>";
+      }).join("") + "</div><div style=\"margin-top:16px\">" + box(true) + "</div>";
+    },
+    map: function (m) {
+      var kinds = ["new", "changed", "removed", "same"].filter(function (k) { return m.nodes.some(function (n) { return n.change === k; }); });
+      return '<div class="panel"><div class="walk"></div>' + drawMap(null, m.says) + '<div class="legend">' + kinds.map(function (k) { return mark(k, { "new": "New", changed: "Changed", removed: "Removed", same: "Not changed" }[k]); }).join("") +
+        '<span class="small muted">Select a box to read its code.</span></div></div><div style="margin-top:16px">' + box(true, false) + "</div>";
+    },
+    story: function (list) {
+      var S = list[story];
+      return '<div class="tabs">' + list.map(function (s, i) { return '<button type="button" data-story="' + i + '" aria-pressed="' + (i === story) + '">' + esc(s.title) + "</button>"; }).join("") + "</div>" +
+        '<div class="side"><div class="panel">' + (S.says ? '<p style="margin-bottom:18px">' + esc(S.says) + "</p>" : "") + drawStory(S) + '<div id="now" aria-live="polite"></div>' +
+        '<div class="foot"><button class="plain" type="button" data-walk="-1">Step back</button><button class="plain main" type="button" data-walk="1">Next step</button><span class="small muted">or use the arrow keys</span></div></div>' + box() + "</div>";
+    },
+    standards: function (list) {
+      var order = { missing: 0, broken: 1, met: 2 }, name = { missing: ["you", "Missing"], broken: ["bad", "Broken"], met: ["good", "Met"] };
+      return '<div class="side"><div class="stack">' + list.slice().sort(function (a, b) { return order[a.status] - order[b.status]; }).map(function (s) {
+        return pickable(s.stop, { missing: "gap", broken: "bad", met: "" }[s.status], '<div class="row"><h3>' + esc(s.rule) + "</h3>" + mark(name[s.status][0], name[s.status][1]) + "</div><p><b>Expected:</b> " + esc(s.expected) + "</p><p><b>Found:</b> " + esc(s.found) + '</p><p class="muted">Standard: ' + esc(s.source) + "</p>");
+      }).join("") + "</div>" + box() + "</div>";
+    },
+    risk: function (list) {
+      var hit = {}, order = ["critical", "high", "medium", "low"];
+      list.forEach(function (r) { if (r.node) hit[r.node] = 1; });
+      var map = W.map && !W.map.none && Object.keys(hit).length ? '<div class="panel" style="margin-bottom:16px">' + drawMap(function (n) { return hit[n.id] ? "hit" : ""; }, "The parts with a risk are red") + "</div>" : "";
+      return map + '<div class="side"><div class="stack">' + list.slice().sort(function (a, b) { return order.indexOf(a.level) - order.indexOf(b.level); }).map(function (r) {
+        return pickable(r.stop, "", '<div class="row"><h3>' + esc(r.title) + "</h3>" + mark({ critical: "bad", high: "bad", medium: "you", low: "" }[r.level], r.level.charAt(0).toUpperCase() + r.level.slice(1)) + '</div><p class="muted">' + esc(r.tag) + (r.older ? " · was there before this change" : "") + "</p><p><b>How it fails:</b> " + esc(r.fails) + "</p><p><b>Would we notice?</b> " + esc(r.notice) + "</p><p><b>Can we undo it?</b> " + esc(r.undo) + "</p>");
+      }).join("") + "</div>" + box() + "</div>";
+    },
+    design: function (d) {
+      var name = { same: ["good", "Same"], different: ["you", "Different"], missing: ["bad", "Not built"], extra: ["you", "Not agreed"] };
+      var ask = d.rows.filter(function (r) { return r.decide; });
+      return '<p style="margin-bottom:16px">Agreed in: ' + link(d.source) + '</p><div class="side"><div class="pairs"><div class="pair small muted" aria-hidden="true"><b>Agreed</b><b></b><b>Built</b></div>' + d.rows.map(function (r) {
+        var inner = '<span' + (r.agreed ? "" : ' class="void"') + "><b>" + esc(r.topic) + "</b>" + esc(r.agreed || "Not in the design") + "</span><em>" + mark(name[r.status][0], name[r.status][1]) + "</em><span" + (r.status === "missing" ? ' class="void"' : "") + "><b>" + esc(r.topic) + "</b>" + esc(r.built || "Not there") + "</span>";
+        return r.stop ? '<button type="button" class="pair" data-pick="' + esc(r.stop) + '" data-stop="' + esc(r.stop) + '">' + inner + "</button>" : '<div class="pair">' + inner + "</div>";
+      }).join("") + (ask.length ? '<div class="panel ask"><h3>For a person to decide</h3><ul>' + ask.map(function (r) { return "<li><b>" + esc(r.topic) + ":</b> " + esc(r.decide) + "</li>"; }).join("") + "</ul></div>" : "") + "</div>" + box() + "</div>";
+    },
+    proof: function (list) {
+      var kind = { test: "Test", check: "Check", seen: "Seen working", read: "Only read in the code" };
+      return '<div class="meter">' + ["proven", "partly", "missing"].map(function (p) {
+        var n = list.filter(function (c) { return c.proof === p; }).length;
+        return n ? '<div class="' + p + '" style="flex:' + n + '">' + n + " " + PROOF[p][1].toLowerCase() + "</div>" : "";
+      }).join("") + '</div><div class="side"><div class="stack">' + list.map(function (c) {
+        return pickable((c.stops || [])[0], c.proof === "missing" ? "bad" : "", '<div class="row"><h3>' + esc(c.text) + "</h3>" + mark(PROOF[c.proof][0], PROOF[c.proof][1]) + "</div><ul>" + (c.evidence || []).map(function (e) {
+          return "<li><b>" + kind[e.kind] + ":</b> " + esc(e.text) + (e.source ? ' <span class="muted">' + esc(e.source) + "</span>" : "") + "</li>";
+        }).join("") + (c.gap ? "<li><b>Gap:</b> " + esc(c.gap) + "</li>" : "") + "</ul>");
+      }).join("") + "</div>" + box() + "</div>" + testing();
+    },
+    onboarding: function (o) {
+      return '<p class="short" style="margin:0 0 24px">' + esc(o.start) + '</p><div class="side"><div><h3 style="margin-bottom:14px">Read in this order</h3><ol class="path">' + o.read.map(function (id) {
+        return "<li>" + pickable(id, "", "<h3>" + esc(stops[id].title) + '</h3><p class="muted">' + esc(stops[id].file) + "</p>") + "</li>";
+      }).join("") + "</ol></div>" + box() + '</div><div class="cols"><div class="panel"><h3>Words to know</h3><dl>' + o.words.map(function (w) { return "<dt>" + esc(w.word) + "</dt><dd>" + esc(w.means) + "</dd>"; }).join("") + "</dl></div>" +
+        '<div class="panel">' + (o.traps ? "<h3>Easy to get wrong</h3><ul>" + o.traps.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "") + (o["try"] ? '<h3 style="margin-top:20px">Try it</h3><ul>' + o["try"].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "") + "</div></div>";
+    }
+  };
+  var LEAD = {
+    intent: "Start here. Where the request came from, what did not work before, and what was asked.",
+    map: "", story: "Follow it one step at a time. Red steps are where it goes wrong.",
+    standards: "Compared with written standards, not with taste. A dashed card is something that should be there, and is not.",
+    risk: "The places where being wrong costs the most, whatever their size.",
+    design: "What was agreed, next to what was built.",
+    proof: "Green tests only count for what they test. Below: how to test it yourself, with commands to copy.", onboarding: "For someone who is new here."
+  };
+
+  function show(v, move) {
+    view = v;
+    var data = W[PART[v]], none = data && data.none, lead = v === "map" && !none ? data.says : LEAD[v];
+    var kits = KIT.map(function (k, i) { return k.view === v ? '<button class="plain main" type="button" data-kit="' + i + '" title="' + esc(k.says) + '">' + esc(k.title) + "</button>" : ""; }).join("");
+    $("#view").innerHTML = '<div class="title"><h2>' + esc(VIEWS[v][1]) + "</h2><div>" + kits + '</div></div><p class="lead">' + esc(none ? "" : lead) + "</p>" + (none ? (v === "intent" ? origin() : "") + '<div class="panel" style="margin-top:16px"><p>' + esc(none) + "</p></div>" + (v === "proof" ? testing() : "") : DRAW[v](data));
+    Array.prototype.forEach.call(document.querySelectorAll("[data-view]"), function (b) {
+      var on = b.dataset.view === v;
+      b.setAttribute("aria-current", on);
+      if (on && b.parentNode === nav) nav.scrollLeft = b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2;
+    });
+    if (v === "story" && !none) walk(0); else { var first = $("[data-pick]"); select(first ? first.dataset.pick : stopId, first); }
+    if (move) { try { history.replaceState(null, "", "#" + v); } catch (e) { /* the view still opens */ } $("#view").scrollIntoView(); }
+  }
+  function walk(to) {
+    var S = W.stories[story];
+    step = Math.max(0, Math.min(S.steps.length - 1, to));
+    var s = S.steps[step];
+    each("[data-step]", function (g) { var i = +g.dataset.step; g.classList.toggle("on", i === step); g.classList.toggle("later", i > step); });
+    $("#now").innerHTML = '<div class="now' + (s.problem ? " bad" : "") + '"><b>' + (step + 1) + ". " + esc(s.label) + "</b><p>" + esc(s.detail) + "</p></div>";
+    each("[data-walk]", function (b) { b.disabled = b.dataset.walk < 0 ? step === 0 : step === S.steps.length - 1; });
+    if (s.stop) return select(s.stop);
+    $("#stop").innerHTML = '<h3>No code for this step</h3><p class="muted">It happens outside this change, or it is something a person does.</p>';
+    each("[data-node]", function (g) { g.classList.remove("on"); });
+  }
+  var full = document.getElementById("full");
+  function openKit(k) {
+    var frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.title = k.title;
+    frame.srcdoc = k.page;
+    full.querySelector("h3").textContent = k.title;
+    full.appendChild(frame);
+    full.showModal();
+    frame.focus();
+  }
+  full.addEventListener("close", function () { full.querySelector("iframe").remove(); });
+  /* The kit's own messages: a diagram says it is ready, and is told which theme to use. render.py adds the one for Escape */
+  window.addEventListener("message", function (e) {
+    var frame = full.querySelector("iframe");
+    if (!frame || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.source === "design-kit-page" && e.data.type === "ready") frame.contentWindow.postMessage({ source: "design-kit-hub", type: "theme", theme: root.dataset.theme }, "*");
+    if (e.data.source === "rlk-diagram") full.close();
+  });
+  function notes() {
+    var a = Object.keys(unclear).filter(function (k) { return unclear[k]; }), b = Object.keys(cannot).filter(function (k) { return cannot[k]; });
+    var lines = ["Walkthrough of " + W.target.label + ": " + W.title, ""];
+    if (a.length) lines.push("Unclear to me:", a.map(function (id) { return "- " + stops[id].title + " (" + stops[id].file + ":" + stops[id].line + ")"; }).join("\n"), "");
+    if (b.length) lines.push("I cannot explain yet:", b.map(function (i) { return "- " + W.explain[i].question; }).join("\n"), "");
+    var c = Object.keys(results).filter(function (k) { return results[k]; });
+    if (c.length) lines.push("I tested:", c.map(function (i) { return "- " + W.testing.runs[i].title + ": " + results[i]; }).join("\n"), "");
+    if (!a.length && !b.length && !c.length) lines.push("Nothing marked yet.");
+    $("#notes").value = lines.join("\n").trim();
+  }
+
+  /* ---- the page ---- */
+  var I = W.intent, says = { stated: ["good", "Stated"], inferred: ["you", "Inferred, please check"], missing: ["bad", "Missing"] }[I.status];
+  var left = Object.keys(VIEWS).filter(function (v) { return made.indexOf(v) < 0; });
+  page.innerHTML = "<header><h1>" + esc(W.title) + '</h1><p class="about">' + [link(W.target), W.state ? esc(W.state.charAt(0).toUpperCase() + W.state.slice(1)) : "", esc(W.size), W.commit ? "commit " + esc(W.commit.slice(0, 8)) : "", esc(W.date)].filter(Boolean).join(" · ") + "</p>" + (W.example ? '<p class="example">An example with made-up data</p>' : "") +
+    '<p class="short">' + esc(W.summary) + '</p><div class="top"><div class="panel"><div class="row"><h3>The intent</h3>' + mark(says[0], says[1]) + "</div><p><b>Before:</b> " + esc(I.before) + "</p><p><b>Goal:</b> " + esc(I.goal) + "</p>" +
+    (I.quote ? "<blockquote>“" + esc(I.quote) + "”</blockquote>" : "") + '<p class="small muted">Source: ' + (link(I.source) || "none found") + "</p>" + "</div>" +
+    '<div class="panel"><div class="row"><h3>The risk</h3><span class="muted small">About ' + esc(W.minutes) + ' minutes</span></div><p class="big ' + W.risk + '">' + esc(W.risk) + "</p><p>" + esc(W.risk_why) + "</p></div></div></header>" +
+    '<div><h3>Choose a walkthrough</h3><p class="muted">Suggested: ' + W.route.map(function (v) { return esc(VIEWS[v][0]); }).join(", then ") + ". " + esc(W.route_why) + '</p><div class="pick">' + made.map(function (v) {
+      var n = W.route.indexOf(v);
+      return '<button type="button" data-view="' + v + '"><b>' + esc(VIEWS[v][0]) + (n >= 0 ? "<small>Suggested " + (n + 1) + "</small>" : "") + "</b><span>" + esc(VIEWS[v][1]) + "</span></button>";
+    }).join("") + '</div></div><section id="view"></section>' +
+    '<section class="gate"><h2>Can you explain it?</h2><p class="lead">Answer each one yourself before you open it. If you cannot, the review is not done yet.</p>' + W.explain.map(function (q, i) {
+      return "<details><summary>" + esc(q.question) + "</summary><div><p>" + esc(q.answer) + '</p><div class="foot"><button class="plain" type="button" data-cannot="' + i + '" aria-pressed="false">I could not explain this</button></div></div></details>';
+    }).join("") + '<div class="panel out"><h3>Your notes</h3><p class="muted">What you marked as unclear, and what you tested. Paste it in the chat with your coding agent, or in the pull request.</p><textarea id="notes" readonly aria-label="Your notes"></textarea><button class="plain main" type="button" id="copy">Copy</button> <span class="small muted" id="said" role="status"></span></div></section>' +
+    '<footer><div class="cols"><div><h3>Checks</h3><ul>' + ((W.checks || []).map(function (c) { return "<li>" + esc(c.name) + ": " + esc(c.result) + "</li>"; }).join("") || "<li>None seen</li>") + "</ul></div><div><h3>Not checked</h3><ul>" + ((W.not_checked || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") || "<li>Nothing was named</li>") + "</ul></div></div>" +
+    (left.length ? '<p style="margin-top:24px">Not made: ' + left.map(function (v) { return esc(VIEWS[v][0]); }).join(", ") + ". Ask for them with --view.</p>" : "") + "</footer>";
+  nav.innerHTML = made.map(function (v) { return '<button type="button" data-view="' + v + '">' + esc(VIEWS[v][0]) + "</button>"; }).join("");
+
+  var root = document.documentElement, theme = document.getElementById("theme");
+  function paint(dark) { root.dataset.theme = dark ? "dark" : "light"; theme.textContent = dark ? "Light" : "Dark"; }
+  function act(e) {
+    var t = e.target.closest("[data-view],[data-step],[data-stop],[data-go],[data-unclear],[data-story],[data-walk],[data-kit],[data-cannot],[data-copy],[data-result],#copy,#theme");
+    if (!t) return;
+    var d = t.dataset;
+    if (t.id === "theme") {
+      paint(root.dataset.theme !== "dark");
+    } else if (t.id === "copy") {
+      var text = $("#notes"), said = $("#said"), fallback = function () { text.focus(); text.select(); said.textContent = "Selected. Press Ctrl+C or Cmd+C to copy."; };
+      if (navigator.clipboard) navigator.clipboard.writeText(text.value).then(function () { said.textContent = "Copied."; }, fallback); else fallback();
+    } else if (d.copy) {
+      var told = function (ok) { t.textContent = ok ? "Copied" : "Press Ctrl+C or Cmd+C"; setTimeout(function () { t.textContent = d.label; }, 2000); };
+      var byHand = function () {
+        var area = document.createElement("textarea"); area.value = copies[+d.copy]; document.body.appendChild(area); area.select();
+        var ok = document.execCommand("copy"); area.remove(); told(ok);
+      };
+      if (navigator.clipboard) navigator.clipboard.writeText(copies[+d.copy]).then(function () { told(true); }, byHand); else byHand();
+    } else if (d.result) {
+      var r = d.result.split(":");
+      results[r[0]] = results[r[0]] === r[1] ? "" : r[1];
+      each('[data-result^="' + r[0] + ':"]', function (b) { b.setAttribute("aria-pressed", b.dataset.result === r[0] + ":" + results[r[0]]); });
+      notes();
+    } else if (d.view) show(d.view, true);
+    else if (d.step) walk(+d.step);
+    else if (d.stop) select(d.stop, t);
+    else if (d.go) { select(W.stops[W.stops.indexOf(stops[stopId]) + +d.go].id); (($('[data-go="' + d.go + '"]:not(:disabled)')) || $("[data-go]:not(:disabled)")).focus(); }
+    else if ("unclear" in d) { unclear[stopId] = !unclear[stopId]; select(stopId); $("[data-unclear]").focus(); notes(); }
+    else if (d.story) { story = +d.story; show("story"); $('[data-story="' + story + '"]').focus(); }
+    else if (d.walk) walk(step + +d.walk);
+    else if (d.kit) openKit(KIT[+d.kit]);
+    else if (d.cannot) { cannot[d.cannot] = !cannot[d.cannot]; t.setAttribute("aria-pressed", cannot[d.cannot]); notes(); }
+  }
+  document.addEventListener("click", act);
+  document.addEventListener("keydown", function (e) {
+    if (full.open || e.metaKey || e.ctrlKey || e.altKey || /^(TEXTAREA|PRE)$/.test(e.target.tagName)) return;
+    if ((e.key === "Enter" || e.key === " ") && e.target.closest("svg")) { e.preventDefault(); act(e); }
+    else if (view === "story" && !W.stories.none && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); walk(step + (e.key === "ArrowRight" ? 1 : -1)); }
+  });
+  function fromHash() { var v = location.hash.slice(1); return made.indexOf(v) >= 0 ? v : W.route[0]; }
+  window.addEventListener("hashchange", function () { if (fromHash() !== view) show(fromHash()); });
+  paint(false);
+  show(fromHash());
+  notes();
+})();
+</script>
+</body>
+</html>
