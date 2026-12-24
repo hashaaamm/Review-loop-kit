@@ -14,16 +14,29 @@ made-up data.
 
 ## Why
 
-Code review has two problems, and AI makes both bigger:
+AI writes code faster than we can review it, and the same mistakes keep coming back. The changes are also hard to read
+and understand.
 
-- **Changes are hard to understand.** There is more code to review, and it is hard to see what it is for and how it works.
-- **The same mistakes keep happening.** We fix them in the review, and they come back in the next pull request.
-
-Review Loop Kit helps you understand your code better, and improve your pipeline so the same mistakes stop coming back.
+**Introducing Review Loop Kit.** It helps you with both problems: it helps you understand your code better, and it helps
+you improve your existing development pipeline, so the same mistakes stop coming back.
 
 ## The loop
 
 <img src="assets/loop-dark.png" alt="The review loop. You plan and build a change. rlk-walkthrough helps you understand it. You review and merge it. rlk-capture-lessons learns from that pull request, and rlk-pipeline-retro learns from many. You decide what to improve, and the next plan starts out better.">
+
+When a pull request is done, the loop looks back and asks: **what would have given us this result on the first try?**
+
+1. **It reads how you got there:** what changed after the first version, the review comments, the failed checks, the bugs
+   found later, the story, and your Claude Code chats where the first try did not work.
+2. **It finds the cause:** what went wrong, where, how it was found, and what was missing.
+3. **It comments on the pull request** with those lessons, and how to prevent each mistake next time.
+4. **It improves your pipeline.** When a small change is worth it, it opens a pull request with a test, a check, a guide or
+   a rule for your coding agent. You review it, and you decide.
+
+So you add rules and guides only where you need them, because each one comes from a real mistake. Run it by hand, or let a
+hook start it when you merge a pull request or mark it ready to merge.
+
+### The skills
 
 | Skill | Use it | What you get |
 | --- | --- | --- |
@@ -128,9 +141,7 @@ make a page for every pull request that is ready for review, see the
 /rlk-capture-lessons setup
 ```
 
-It reads [seven sources](skills/rlk-capture-lessons/sources.md): later commits, review comments by people, findings of
-AI reviewers, failed checks, your AI coding chats, the story, and bugs found later. For each mistake it asks what was
-missing, and posts one summary on the pull request:
+It goes through [seven sources](skills/rlk-capture-lessons/sources.md) and posts one summary on the pull request, such as:
 
 > **In short:** a double click made two claims, and only a reviewer noticed. A new test now catches it.
 >
@@ -138,8 +149,8 @@ missing, and posts one summary on the pull request:
 > | --- | --- | --- | --- |
 > | Submitting twice made two claims | Review | A guardrail | A test that submits twice and expects one claim |
 
-When the best solution is a small change in the repository, such as a test, check, guide or rule, it can also open one
-pull request with it.
+It says how a mistake was found, never who made it. Tests, checks and guides come as a pull request. A new rule comes as
+text in the summary, ready to paste, unless you choose a pull request for rules in the setup.
 
 **Run it automatically:** installing turns nothing on. `/rlk-capture-lessons setup` asks when it should run (on a
 merge, a `ready-to-merge` label or an LGTM), how, and where new rules go. It changes your settings only after your yes.
