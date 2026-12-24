@@ -14,26 +14,16 @@ made-up data.
 
 ## Why
 
-AI writes code faster than people can review it. That causes two problems:
+Code review has two problems, and AI makes both bigger:
 
-- **Reviews get slow and shallow.** Nobody can see what a change is for, where it is, or how it works.
-- **The same mistakes come back.** We fix them in the review, merge, and forget what we learned.
+- **Changes are hard to understand.** There is more code to review, and it is hard to see what it is for and how it works.
+- **The same mistakes keep happening.** We fix them in the review, and they come back in the next pull request.
 
-Every mistake a review finds shows what was missing earlier: a clear story, a design, a guide, a test. Fix that once,
-and the next pull request starts out better.
+Review Loop Kit helps you understand your code better, and improve your pipeline so the same mistakes stop coming back.
 
 ## The loop
 
-```mermaid
-flowchart LR
-    build["Plan and build"] --> walk["Understand<br/><b>rlk-walkthrough</b>"]
-    walk --> review["Review and merge"]
-    review --> capture["Learn from one PR<br/><b>rlk-capture-lessons</b>"]
-    capture --> retro["Learn from many<br/><b>rlk-pipeline-retro</b>"]
-    capture --> decide{"A person<br/>decides"}
-    retro --> decide
-    decide -->|"better checks, guides,<br/>stories and designs"| build
-```
+<img src="assets/loop-dark.png" alt="The review loop. You plan and build a change. rlk-walkthrough helps you understand it. You review and merge it. rlk-capture-lessons learns from that pull request, and rlk-pipeline-retro learns from many. You decide what to improve, and the next plan starts out better.">
 
 | Skill | Use it | What you get |
 | --- | --- | --- |

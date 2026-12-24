@@ -1,0 +1,149 @@
+<!doctype html>
+<!-- The source of loop-dark.png, the picture of the loop in the README.
+     Open it in a browser; loop.html#light shows a light version. To make the picture again (Chrome):
+     chrome - -headless - -hide-scrollbars - -force-device-scale-factor=1.15 - -window-size=1600,1000
+       - -default-background-color=00000000 - -screenshot=loop-dark.png "file://<this folder>/loop.html#dark"
+     (without the space inside each double dash). -->
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<title>The review loop</title>
+<style>
+:root { --page: #0e1116; --dot: rgba(255,255,255,.05); --surface: #161b23; --sunk: #0f1319; --line: #2a3240; --ink: #eeece6; --muted: #9aa5b5;
+  --cyan: #4fd1e8; --amber: #f2b13d; --red: #ff6b5e; --good: #6fdca4;
+  --cyan-soft: #18333d; --amber-soft: #352a18; --red-soft: #37211f; --good-soft: #17332a; --empty: #232b37; --glow: .2; --shadow: .45; }
+:root[data-theme="light"] { --page: #f6f8fb; --dot: rgba(16,20,27,.06); --surface: #fff; --sunk: #f2f5f9; --line: #dfe5ed; --ink: #10141b; --muted: #546073;
+  --cyan: #0b7490; --amber: #b36200; --red: #cf3529; --good: #15754a;
+  --cyan-soft: #dcf3f8; --amber-soft: #fdf0d9; --red-soft: #fde6e3; --good-soft: #dcf5e8; --empty: #e4eaf1; --glow: .14; --shadow: .1; }
+body { margin: 0; }
+svg { display: block; width: 1600px; height: 1000px; font-family: Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif; }
+text { fill: var(--ink); }
+.t { font-size: 31px; font-weight: 700; letter-spacing: -.9px; }
+.m { font: 600 21px ui-monospace, "SF Mono", Menlo, Consolas, monospace; fill: var(--cyan); }
+.s { font-size: 21px; fill: var(--muted); letter-spacing: -.2px; }
+.x { font-size: 20px; font-weight: 550; letter-spacing: -.2px; }
+.l { font-size: 17px; font-weight: 600; fill: var(--muted); }
+.card { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; filter: url(#lift); }
+.sunk { fill: var(--sunk); stroke: var(--line); }
+.soft { fill: var(--empty); }
+.cy { fill: var(--cyan); } .am { fill: var(--amber); } .re { fill: var(--red); } .go { fill: var(--good); }
+.cys { fill: var(--cyan-soft); } .ams { fill: var(--amber-soft); } .res { fill: var(--red-soft); } .gos { fill: var(--good-soft); }
+.track { fill: none; stroke-width: 7; stroke-linecap: round; }
+.head { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.tick { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.mid { text-anchor: middle; }
+</style>
+<svg viewBox="0 0 1600 1000" role="img" aria-label="The review loop">
+  <defs>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" style="fill:var(--dot)"/></pattern>
+    <radialGradient id="g1"><stop offset="0" style="stop-color:var(--cyan);stop-opacity:var(--glow)"/><stop offset="1" style="stop-color:var(--cyan);stop-opacity:0"/></radialGradient>
+    <radialGradient id="g2"><stop offset="0" style="stop-color:var(--amber);stop-opacity:var(--glow)"/><stop offset="1" style="stop-color:var(--amber);stop-opacity:0"/></radialGradient>
+    <filter id="lift" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#04080f" style="flood-opacity:var(--shadow)"/></filter>
+    <clipPath id="panel"><rect width="1600" height="1000" rx="36"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#panel)">
+    <rect width="1600" height="1000" style="fill:var(--page)"/>
+    <rect width="1600" height="1000" fill="url(#dots)"/>
+    <ellipse cx="1440" cy="420" rx="620" ry="520" fill="url(#g1)"/>
+    <ellipse cx="120" cy="560" rx="520" ry="460" fill="url(#g2)"/>
+  </g>
+
+  <!-- The track, clockwise -->
+  <path class="track" style="stroke:var(--amber)" d="M160 500A315 315 0 0 1 475 185"/>
+  <path class="track" style="stroke:var(--cyan)" d="M475 185H1125A315 315 0 0 1 1440 500"/>
+  <path class="track" style="stroke:var(--cyan)" d="M1440 500A315 315 0 0 1 1125 815H475"/>
+  <path class="track" style="stroke:var(--cyan)" d="M475 815A315 315 0 0 1 160 500"/>
+  <g class="head">
+    <path style="stroke:var(--amber)" d="M-9-13 5 0-9 13" transform="translate(252 277) rotate(-45)"/>
+    <path style="stroke:var(--cyan)" d="M-9-13 5 0-9 13" transform="translate(802 185)"/>
+    <path style="stroke:var(--cyan)" d="M-9-13 5 0-9 13" transform="translate(1348 277) rotate(45)"/>
+    <path style="stroke:var(--cyan)" d="M-9-13 5 0-9 13" transform="translate(1348 723) rotate(135)"/>
+    <path style="stroke:var(--cyan)" d="M-9-13 5 0-9 13" transform="translate(798 815) rotate(180)"/>
+    <path style="stroke:var(--cyan)" d="M-9-13 5 0-9 13" transform="translate(252 723) rotate(-135)"/>
+  </g>
+
+  <!-- The middle -->
+  <g class="mid">
+    <text x="800" y="484" style="font-size:66px;font-weight:750;letter-spacing:-2.8px">Every review makes</text>
+    <text x="800" y="556" style="font-size:66px;font-weight:750;letter-spacing:-2.8px">the next change better</text>
+  </g>
+
+  <!-- 1. Plan and build -->
+  <g transform="translate(325 50)">
+    <rect class="card" width="440" height="270" rx="24"/>
+    <text class="t" x="28" y="52">Plan and build</text>
+    <text class="s" x="28" y="84">Your own pipeline, as it is</text>
+    <rect class="sunk" x="28" y="108" width="384" height="134" rx="14"/>
+    <circle class="gos" cx="56" cy="138" r="12"/><path class="tick" style="stroke:var(--good)" d="m50.500 138.500 4 4 7-8"/>
+    <text class="x" x="80" y="145">Clear stories and designs</text>
+    <rect class="ams" x="38" y="164" width="364" height="66" rx="10"/>
+    <path class="tick" style="stroke:var(--amber)" d="M49 185h14M56 178v14"/>
+    <text class="x am" x="80" y="192">Better checks and guides</text>
+    <text class="l" x="80" y="217">Learned from past reviews</text>
+  </g>
+
+  <!-- 2. Walkthrough -->
+  <g transform="translate(835 50)">
+    <rect class="card" width="440" height="270" rx="24"/>
+    <text class="t" x="28" y="52">Understand the change</text>
+    <text class="m" x="28" y="84">rlk-walkthrough</text>
+    <rect class="sunk" x="28" y="108" width="384" height="134" rx="14"/>
+    <rect class="cys" x="38" y="120" width="72" height="31" rx="15.500"/><text class="l mid" x="74" y="141" style="fill:var(--cyan)">Intent</text><text class="l" x="122" y="141">Story</text>
+    <text class="l mid" x="210" y="141">Risk</text>
+    <text class="l" x="258" y="141">Proof</text><text class="l" x="322" y="141">+4 more</text>
+    <path d="M28 162H412" style="stroke:var(--line)"/>
+    <text class="x" x="48" y="196">What it is for, how it works,</text>
+    <text class="x" x="48" y="223">and what could go wrong</text>
+  </g>
+
+  <!-- 3. Review -->
+  <g transform="translate(1315 430)">
+    <rect class="card" width="250" height="140" rx="24"/>
+    <text class="t mid" x="125" y="62" style="font-size:29px">Review</text>
+    <text class="s mid" x="125" y="98">Found, fixed, merged</text>
+  </g>
+
+  <!-- 4. Capture lessons -->
+  <g transform="translate(835 680)">
+    <rect class="card" width="440" height="270" rx="24"/>
+    <text class="t" x="28" y="52">Learn from one PR</text>
+    <text class="m" x="28" y="84">rlk-capture-lessons</text>
+    <rect class="sunk" x="28" y="108" width="384" height="134" rx="14"/>
+    <text class="l" x="48" y="140">Mistake</text><text class="x" x="134" y="140">What the review found</text>
+    <path d="M48 154H392M48 195H392" style="stroke:var(--line)"/>
+    <text class="l" x="48" y="181">Cause</text><text class="x" x="134" y="181">Why it was not prevented</text>
+    <text class="l" x="48" y="224">Solution</text>
+    <rect class="gos" x="122" y="203" width="180" height="31" rx="15.500"/><text class="x go" x="136" y="225">One small change</text>
+  </g>
+
+  <!-- 5. Retro -->
+  <g transform="translate(325 680)">
+    <rect class="card" width="440" height="270" rx="24"/>
+    <text class="t" x="28" y="52">Learn from many</text>
+    <text class="m" x="28" y="84">rlk-pipeline-retro</text>
+    <rect class="sunk" x="28" y="108" width="384" height="134" rx="14"/>
+    <text class="l" x="44" y="142">Found in</text><text class="l" x="44" y="222">Started in</text>
+    <g fill="none" stroke-linecap="round" style="stroke:var(--red)">
+      <path stroke-width="6" d="M342 150C342 184 220 168 220 202"/>
+      <path stroke-width="3.500" opacity=".55" d="M350 150C350 182 284 172 284 202"/>
+      <path stroke-width="2.500" opacity=".55" d="M334 150C334 180 156 172 156 202"/>
+    </g>
+    <g>
+      <rect class="soft" x="138" y="124" width="52" height="26" rx="8"/><rect class="soft" x="196" y="124" width="52" height="26" rx="8"/><rect class="soft" x="254" y="124" width="52" height="26" rx="8"/>
+      <rect class="cys" x="312" y="122" width="82" height="30" rx="9"/><text class="l mid" x="353" y="143" style="fill:var(--cyan)">Review</text>
+      <rect class="res" x="138" y="202" width="36" height="28" rx="8"/><rect class="res" x="180" y="201" width="80" height="30" rx="9"/><text class="l mid" x="220" y="222" style="fill:var(--red)">Story</text>
+      <rect class="res" x="266" y="202" width="36" height="28" rx="8"/><rect class="soft" x="312" y="202" width="82" height="28" rx="8"/>
+    </g>
+  </g>
+
+  <!-- 6. A person decides -->
+  <g transform="translate(35 430)">
+    <rect class="card" width="250" height="140" rx="24" style="stroke:var(--amber);stroke-width:2.500"/>
+    <text class="t mid" x="125" y="50" style="font-size:29px">You decide</text>
+    <rect class="am" x="24" y="76" width="62" height="38" rx="19"/><text class="l mid" x="55" y="101" style="fill:var(--page);font-weight:750">Yes</text>
+    <rect class="soft" x="94" y="76" width="70" height="38" rx="19"/><text class="l mid" x="129" y="101">Later</text>
+    <rect class="soft" x="172" y="76" width="54" height="38" rx="19"/><text class="l mid" x="199" y="101">No</text>
+  </g>
+</svg>
+<script>document.documentElement.dataset.theme = location.hash === "#light" ? "light" : "dark";</script>
+</html>
