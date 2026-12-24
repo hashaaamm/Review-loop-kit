@@ -26,11 +26,26 @@ you improve your existing development pipeline, so the same mistakes stop coming
 
 When a pull request is done, the loop looks back and asks: **what would have given us this result on the first try?**
 
-1. **It reads how you got there:** what changed after the first version, the review comments, the failed checks, the bugs
-   found later, the story, and your Claude Code chats where the first try did not work.
-2. **It finds the cause:** what went wrong, where, how it was found, and what was missing.
-3. **It comments on the pull request** with those lessons, and how to prevent each mistake next time.
-4. **It improves your pipeline.** When a small change is worth it, it opens a pull request with a test, a check, a guide or
+### Where it looks
+
+The answer is rarely in one place. So it reads the whole story of a pull request, from seven sources:
+
+- **Your changes after the first version:** every commit that was still needed after the pull request was opened.
+- **Review comments from people:** what a person had to point out, and whether it led to a change.
+- **AI review findings:** what CodeRabbit, Copilot or Claude found, and what was really fixed.
+- **Failed checks:** what broke in CI, and whether it could have been caught before the push.
+- **Your AI coding chats:** where the first try failed, and where you had to correct or stop the agent.
+- **The story behind it:** the issue and its comments, what was wanted but never said, and what changed halfway.
+- **Bugs found later:** fixes and reverts that point back to this pull request.
+
+The summary says which sources it read, and which it could not. Chats are the Claude Code chats on your own machine:
+they are used to find causes, and [the skill is told never to quote them](#you-stay-in-control).
+
+### What it does with it
+
+1. **It finds the cause:** what went wrong, where, how it was found, and what was missing.
+2. **It comments on the pull request** with those lessons, and how to prevent each mistake next time.
+3. **It improves your pipeline.** When a small change is worth it, it opens a pull request with a test, a check, a guide or
    a rule for your coding agent. You review it, and you decide.
 
 So you add rules and guides only where you need them, because each one comes from a real mistake. Run it by hand, or let a
@@ -141,7 +156,7 @@ make a page for every pull request that is ready for review, see the
 /rlk-capture-lessons setup
 ```
 
-It goes through [seven sources](skills/rlk-capture-lessons/sources.md) and posts one summary on the pull request, such as:
+It goes through [the seven sources](skills/rlk-capture-lessons/sources.md) and posts one summary on the pull request, such as:
 
 > **In short:** a double click made two claims, and only a reviewer noticed. A new test now catches it.
 >
