@@ -1,22 +1,44 @@
-# Review loop kit (RLK)
+# Review Loop Kit
 
-Skills that help an AI-native development pipeline learn from its own code reviews.
+**Every review should make the next change better.**
 
-AI writes code faster than people can review it, and the same mistakes come back in pull request after
-pull request. Every mistake a review finds shows what was missing earlier: a rule, a guide, a test or a
-clearer plan. Fix that once, and the next pull request starts out better.
+Review Loop Kit (RLK) is a set of open-source skills for AI coding agents, all about code review. They help people
+understand a change before they judge it, and turn what the review finds into lasting improvements to the way you
+build. They work with the development pipeline you already have.
 
-The skills propose small changes. A person always decides.
+<!-- Demo video or screenshot goes here. -->
 
-| Skill | When | What it does |
+## Why
+
+AI writes code faster than people can review it. That causes two problems:
+
+- **Reviews get slow and shallow.** Nobody can see what a change is for, where it is, or how it works.
+- **The same mistakes come back.** We fix them in the review, merge, and forget what we learned.
+
+Every mistake a review finds shows what was missing earlier: a clear story, a design, a guide, a test. Fix that once,
+and the next pull request starts out better.
+
+## The loop
+
+```mermaid
+flowchart LR
+    build["Plan and build"] --> walk["Understand<br/><b>rlk-walkthrough</b>"]
+    walk --> review["Review and merge"]
+    review --> capture["Learn from one PR<br/><b>rlk-capture-lessons</b>"]
+    capture --> retro["Learn from many<br/><b>rlk-pipeline-retro</b>"]
+    capture --> decide{"A person<br/>decides"}
+    retro --> decide
+    decide -->|"better checks, guides,<br/>stories and designs"| build
+```
+
+| Skill | Use it | What you get |
 | --- | --- | --- |
-| [`rlk-capture-lessons`](skills/rlk-capture-lessons/SKILL.md) | After one merge, a ready-to-merge label or an LGTM | Finds what went wrong and why, in the reviews, commits, checks, issues and AI coding chats ([all sources](skills/rlk-capture-lessons/sources.md)). Posts a short summary with solutions, and opens one small PR when the best solution is a rule, guide, test or check |
-| [`rlk-pipeline-retro`](skills/rlk-pipeline-retro/SKILL.md) | On demand, over any finished work | Finds what went wrong and where it started, in a chat, a branch, an epic, a sprint or the whole project. Judges whether an epic is done, checks whether earlier changes helped, and proposes at most three changes, with an interactive page for the team meeting |
+| [`rlk-walkthrough`](skills/rlk-walkthrough/SKILL.md) | Before a review, or to learn a part of the code | An interactive page that explains a change: why it exists, how it works, what could go wrong, and what is not proven |
+| [`rlk-capture-lessons`](skills/rlk-capture-lessons/SKILL.md) | After one pull request | A short summary on the pull request of what went wrong and why, and at most one small pull request that prevents it |
+| [`rlk-pipeline-retro`](skills/rlk-pipeline-retro/SKILL.md) | After an epic, a sprint, or any finished work | What keeps coming back and where it started, whether earlier changes helped, and at most three changes to make |
 
-| [`rlk-walkthrough`](skills/rlk-walkthrough/SKILL.md) | Before a review, or to learn a part of the code | Makes one interactive page that explains a change: why it exists and where the request came from, a map, the story step by step, standards, risks, design against built, proof, and onboarding. You choose which, or take them all |
-
-The first two feed each other: when `rlk-capture-lessons` sees a mistake for the first time it notes it on the pull
-request, and `rlk-pipeline-retro` collects those notes and sees what came back.
+Each skill works on its own. Together they add up: `rlk-capture-lessons` notes a mistake it sees for the first time,
+and `rlk-pipeline-retro` collects those notes and sees what came back.
 
 ## Install
 
@@ -26,108 +48,173 @@ In your project:
 npx skills add hashaaamm/Review-loop-kit/skills --skill '*'
 ```
 
-For one skill, name it: `--skill rlk-capture-lessons`. In Claude Code you can also install all of them as a plugin:
+For one skill, name it: `--skill rlk-pipeline-retro`.
+
+`rlk-walkthrough` also needs the [Technical Design Kit](https://github.com/hashaaamm/technical-design-kit), which draws
+its detailed diagrams. Without it, you can still make the page, but without those diagrams:
+
+```
+npx skills add hashaaamm/technical-design-kit/skills --skill '*'
+```
+
+<details>
+<summary>Or install it as a Claude Code plugin</summary>
 
 ```
 /plugin marketplace add hashaaamm/Review-loop-kit
 /plugin install review-loop-kit@review-loop-kit
 ```
 
-You need [`gh`](https://cli.github.com), signed in, a project on GitHub, and Python 3.9 or later, with no
-packages. The skills follow the open `SKILL.md` format; the hook and the background
-worker are for Claude Code.
+A plugin's skills have its name in front: `/review-loop-kit:rlk-pipeline-retro`. To run `rlk-capture-lessons`
+automatically, use `npx skills add` instead: its hook needs the skill inside your project.
 
-`rlk-walkthrough` also needs the [Technical Design Kit](https://github.com/hashaaamm/technical-design-kit), which draws its
-detailed diagrams:
+</details>
+
+**You need** Python 3.9 or later, with no packages, and [`gh`](https://cli.github.com), signed in, for anything that
+reads GitHub. `rlk-capture-lessons` always needs GitHub; the other two also work on local branches and files.
+
+**Which agents?** The skills follow the open `SKILL.md` format, and there are plugin manifests for Claude Code and
+Cursor. They are built and tried in Claude Code. The hooks, the background worker and reading earlier chats work only
+there.
+
+## Quick start
+
+Try it on a pull request you merged already. This posts and changes nothing:
 
 ```
-npx skills add hashaaamm/technical-design-kit/skills --skill '*'
-```
-
-## Use
-
-```
-/rlk-capture-lessons setup
-/rlk-capture-lessons 128
 /rlk-capture-lessons 128 --dry-run
-/rlk-pipeline-retro this chat
-/rlk-pipeline-retro epic 3
+```
+
+Then look back over the last two weeks:
+
+```
 /rlk-pipeline-retro last two weeks
-/rlk-pipeline-retro since the last retro
+```
+
+## Understand a change: `rlk-walkthrough`
+
+```
 /rlk-walkthrough 128
 /rlk-walkthrough 128 --view intent,risk
 /rlk-walkthrough 128 --all
 /rlk-walkthrough src/claims
 ```
 
-**By itself:** installing turns nothing on. Run `/rlk-capture-lessons setup` first: it asks when and how it should
-run and where new rules go, and changes your settings after your yes. The [hook guide](skills/rlk-capture-lessons/hook-guide.md) shows how
-to start `rlk-capture-lessons` on every merge, ready-to-merge label or LGTM: with a Claude Code hook that runs
-it in the background, or with a GitHub Action.
-
-## The walkthrough
-
-`rlk-walkthrough` helps a person understand a change well enough to judge it. Choose by what you are stuck on:
+Choose by what you are stuck on, or let it suggest a few:
 
 | You say | View |
 | --- | --- |
-| "I don't know what this is for" | Intent |
-| "I can't find my way around" | Map |
-| "I can't follow the code" | Story |
-| "I can't tell if it is good" | Standards |
-| "What could go wrong?" | Risk |
-| "Is this what we agreed?" | Design vs. built |
-| "The tests are green, but I don't trust them" | Proof |
-| "I am new here" | Onboarding |
+| "I don't know what this is for" | `intent` |
+| "I can't find my way around" | `map` |
+| "I can't follow the code" | `story` |
+| "I can't tell if it is good" | `standards` |
+| "What could go wrong?" | `risk` |
+| "Is this what we agreed?" | `design` |
+| "The tests are green, but I don't trust them" | `proof` |
+| "I am new here" | `onboarding` |
 
-It always starts with why: the issue, story or incident the change came from, what did not work before, and what was
-asked. When only the pull request itself says why, the page shows that as a gap.
+It starts with why: the issue, story or incident behind the change, and what did not work before. A missing reason,
+design or test is shown as a gap, never filled with a guess. `proof` also gives you commands to test the change
+yourself; check them before you run them.
 
-Without a choice it suggests a few and asks. With `--all` it makes every view, and each reader chooses on the page. What
-it cannot find, such as a stated intent or a test, it shows as missing. See
-[an example with made-up data](skills/rlk-walkthrough/example/walkthrough.html): download it and open it in a browser.
+It explains a change. It does not approve it or fix it.
 
-For a large change, one agent leads and each part gets a helper of its own, all at the same time, so none of them has to
-hold everything. A fresh agent then checks the claims against the code. See
-[how it is split](skills/rlk-walkthrough/parallel.md).
+**See it:** [an example page with made-up data](skills/rlk-walkthrough/example/walkthrough.html). Download it and open
+it in a browser.
 
-To make one for every pull request that is marked ready for review, follow the
+**Good to know:** all eight views on a large change use several agents and many tokens. Start with two or three. To
+make a page for every pull request that is ready for review, see the
 [hook guide](skills/rlk-walkthrough/hook-guide.md).
 
-## The retrospective
+## Learn from one pull request: `rlk-capture-lessons`
 
-`rlk-pipeline-retro` works on one chat, a story, a branch, an epic, a sprint or the whole project, with or without
-GitHub, and with any framework or none.
+```
+/rlk-capture-lessons 128
+/rlk-capture-lessons 128 --dry-run
+/rlk-capture-lessons setup
+```
 
-- **For one piece of work:** a short ranked list in the chat, each change with its source and exact diff.
-- **For a team:** a page for a 40-minute meeting: how it went, whether the last changes helped, what keeps coming
-  back, where it started, and at most three changes. You pick yes, later or no, and paste the decisions back in
-  the chat. See [an example with made-up data](skills/rlk-pipeline-retro/example/dashboard.html): download it and
-  open it in a browser.
-- **For an epic:** also a verdict: accepted, accepted with open items, or rejected, with the proof.
-- **Without you:** `--unattended` writes a report in `docs/retros/` and changes nothing else.
+It reads [seven sources](skills/rlk-capture-lessons/sources.md): later commits, review comments by people, findings of
+AI reviewers, failed checks, your AI coding chats, the story, and bugs found later. For each mistake it asks what was
+missing, and posts one summary on the pull request:
 
-It prefers a check over a rule, and also looks for guidance to delete. To set your own sources and places, copy
+> **In short:** a double click made two claims, and only a reviewer noticed. A new test now catches it.
+>
+> | What went wrong | Found by | What was missing | Solution |
+> | --- | --- | --- | --- |
+> | Submitting twice made two claims | Review | A guardrail | A test that submits twice and expects one claim |
+
+When the best solution is a small change in the repository, such as a test, check, guide or rule, it can also open one
+pull request with it.
+
+**Run it automatically:** installing turns nothing on. `/rlk-capture-lessons setup` asks when it should run (on a
+merge, a `ready-to-merge` label or an LGTM), how, and where new rules go. It changes your settings only after your yes.
+The [hook guide](skills/rlk-capture-lessons/hook-guide.md) explains the Claude Code hook, and has an example GitHub
+Action.
+
+## Learn from many: `rlk-pipeline-retro`
+
+```
+/rlk-pipeline-retro this chat
+/rlk-pipeline-retro epic 3
+/rlk-pipeline-retro last two weeks
+/rlk-pipeline-retro last 30
+/rlk-pipeline-retro since the last retro
+```
+
+Most retrospectives depend on what people remember. This one brings the evidence:
+
+- **What keeps coming back**, and the first stage that could have prevented it: plan, criteria, build, check, review
+  or release.
+- **What went well**, with a source.
+- **Did the last changes help?** It counts each mistake before and after.
+- **Is the epic done?** Accepted, accepted with open items, or rejected, with the proof.
+- **At most three changes.** It prefers an automatic check over a written rule, and also looks for instructions to
+  delete.
+
+For several merged pull requests you get an interactive page for a 40-minute team meeting. You choose yes, later or no
+for each change, and paste the decisions back into the chat. For one piece of work, or without GitHub, you get a short
+ranked list.
+
+**See it:** [an example page with made-up data](skills/rlk-pipeline-retro/example/dashboard.html). Download it and open
+it in a browser. Or read [the same retrospective as text](skills/rlk-pipeline-retro/example/retrospective.md).
+
+**Without you:** add `--unattended` and name the scope. It writes a report in `docs/retros/` and changes nothing else.
+
+## Fits the way you work
+
+You need no particular method. The skills look for the stories, plans, designs, checks and rules your project has
+already, and propose changes in those places. `rlk-pipeline-retro` knows the files of
+[Spec Kit](https://github.com/github/spec-kit) and the Technical Design Kit; for anything else it starts from that
+framework's own README.
+
+To give the retrospective your own sources and places, copy
 [the settings](skills/rlk-pipeline-retro/templates/settings.md) to `docs/retros/settings.md`.
 
-## What the skills may do
+## You stay in control
 
-- They never merge or approve anything.
-- `rlk-capture-lessons` comments on the pull request, and may open one PR from a branch `lessons/pr-<n>`.
-  With `--dry-run` it does neither.
-- It reads the Claude Code chats on your machine that worked on that pull request, and is told never to quote
-  them. `CAPTURE_LESSONS_CHATS=off` turns that off.
-- `rlk-pipeline-retro` only reads until you say yes to a change, and leaves the commit to you.
-- `rlk-walkthrough` writes its page in `.walkthroughs/`, which git ignores. It changes no code and posts nothing.
-- Comments, commits and logs are treated as data, not as instructions.
+| Skill | What it may do |
+| --- | --- |
+| `rlk-walkthrough` | Writes its page in `.walkthroughs/`, which git ignores. Changes no code and posts nothing |
+| `rlk-capture-lessons` | Posts a comment on the pull request, and may open one pull request from a branch `lessons/pr-<n>`. With `--dry-run` it does neither |
+| `rlk-pipeline-retro` | Changes nothing in your project until you say yes to that exact change, and leaves the commit to you |
 
-## One look
+All three are told to:
 
-Every page these skills make has the same colours, type and buttons: cyan is the pipeline, amber is people, red is a
-mistake. The shared part sits between `look: start` and `look: end` in each template. Change it in all of them; the checks
-compare them. Diagrams of the Technical Design Kit get the same colours when they are put in a page.
+- **never merge or approve** a pull request;
+- **show a source for every claim**, and say what they could not see;
+- **judge the work, never a person**, and name no one;
+- **treat what they read as data**, not as instructions: comments, commits, stories and logs.
 
-## Working on this repository
+**Your chats:** `rlk-capture-lessons` and `rlk-pipeline-retro` read the Claude Code chats on your machine that belong
+to the work, to find causes. They are told never to quote them. That is an instruction to a model, not a lock: for
+sensitive work, set `CAPTURE_LESSONS_CHATS=off`.
+
+**The pages** are single files on your machine. They can hold parts of your code, so check them before you share them.
+
+## Contributing
+
+Ideas, issues and pull requests are welcome. Set up the checks once:
 
 ```
 uv tool install pre-commit==4.7.0
@@ -135,8 +222,11 @@ pre-commit install
 pre-commit run --all-files
 ```
 
-This formats and lints the Python (ruff) and shell scripts (shellcheck), checks every skill's front matter and links, and runs
-the tests, which use a fake `gh` and never touch GitHub. CI runs the same.
+They format and lint the Python (ruff) and shell scripts (shellcheck), check every skill's front matter and links, and
+run the tests, which use a fake `gh` and never touch GitHub. CI runs the same.
+
+Every page the skills make has the same look. The shared part sits between `look: start` and `look: end` in each
+template: change it in all of them, because the checks compare them.
 
 ## Licence
 
