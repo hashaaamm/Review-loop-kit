@@ -1,13 +1,16 @@
 ---
 name: rlk-capture-lessons
 description: "Use when a person asks what a pull request can teach, or when the rlk-capture-lessons hook asks for it after a merge, a ready-to-merge label or an LGTM; not on your own. Reads the review comments, later commits, failed checks, linked issues and the AI coding chats behind the PR, finds what went wrong and why, and posts one short summary with solutions on the PR. When the best solution is a small change in the repo (a rule, guide, test or check) it also opens one PR with it. Also use for its setup: when it runs by itself, and where new rules go."
-argument-hint: "setup | [PR number] [--dry-run]"
+argument-hint: "help | setup | [PR number] [--dry-run]"
 allowed-tools: Read, Grep, Glob, Bash(gh pr view *), Bash(gh pr list *), Bash(gh pr diff *), Bash(gh pr checks *), Bash(gh run list *), Bash(gh run view *), Bash(gh issue view *), Bash(python3 -I .claude/skills/rlk-capture-lessons/chats.py *)
 ---
 
 # Capture the lessons of a pull request
 
 What was asked: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 **`setup`**: do only what [`setup.md`](setup.md) says, then stop. Otherwise it is the PR to learn from, with
 these options:

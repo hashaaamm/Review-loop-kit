@@ -1,12 +1,15 @@
 ---
 name: rlk-pipeline-retro
 description: "Use when a person asks for a retrospective or a retro, for what keeps going wrong, or whether an epic is really done. Works on any finished work: this chat, a story, a branch, a pull request, an epic, a sprint, a release, the last two weeks, the last 30 merged pull requests, or the whole project, with or without GitHub and with any framework or none. Finds what went wrong and where it started, checks whether earlier changes helped, and proposes checks, guides, and leaner instructions for the coding agent. For several merged pull requests it also makes an interactive page for the team meeting. To run after each merge by itself, use rlk-capture-lessons."
-argument-hint: "[this chat | a branch | epic 3 | last two weeks | last 30 | since the last retro] [--unattended]"
+argument-hint: "help | [this chat | a branch | epic 3 | last two weeks | last 30 | since the last retro] [--unattended]"
 ---
 
 # Pipeline retro
 
 What was asked: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 Finished work shows where the way of working is weak. Find what went wrong, find where it started, and change
 that, so the next piece of work starts out better. The result is a short list of small changes, each with
