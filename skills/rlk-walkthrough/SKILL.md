@@ -1,13 +1,16 @@
 ---
 name: rlk-walkthrough
 description: "Use when a person asks for a walkthrough, to be walked through a change, to understand a pull request, branch, commit, file or module, or to prepare a human review. Makes one interactive page with the walkthroughs they choose, or all of them: intent, map, story, standards, risk, design against built, proof and onboarding. Shows the intent with its source, the code to look at, diagrams, and what is missing. Uses the Technical Design Kit for the detailed diagrams. It explains a change to people; it does not approve it or fix it."
-argument-hint: "[PR number | branch | commit | path] [--view intent,risk | --all] [--guide] [--unattended]"
+argument-hint: "help | [PR number | branch | commit | path] [--view intent,risk | --all] [--guide] [--unattended]"
 allowed-tools: Read, Grep, Glob, Bash(gh pr view *), Bash(gh pr diff *), Bash(gh pr checks *), Bash(gh issue view *), Bash(git log *), Bash(git diff *), Bash(git show *), Agent, Bash(python3 -I .claude/skills/rlk-walkthrough/render.py *)
 ---
 
 # Walkthrough
 
 What was asked: $ARGUMENTS
+
+**`help`** (also `--help` or `-h`): show the person [`help.md`](help.md) as it stands, with its headings and tables, in
+their language. Run no command, read nothing else and write nothing. Then stop.
 
 Reviews get slow when nobody can see what a change is for, where it is, or how it works. Make one page that
 shows it, so a person can judge the change and explain it afterwards.
@@ -168,6 +171,7 @@ With helpers, follow [`parallel.md`](parallel.md) in place of 2 and 3 below.
 1. Read [`schema.md`](schema.md), and [the example](example/walkthrough.json) for the tone.
 2. Write `walkthrough.json`. Start with the **stops**: three to eight places in the code that together explain the
    change, each with its reason and one question. Every view points at these stops, so write each fact once.
+   A stop that changed shows the old lines next to the new ones (`was`): a reader judges a change by what it replaced.
 3. Run `python3 -I <skill>/render.py <folder>`. It lists what has to be fixed. Fix the content, not only the form: a
    criterion without proof is `missing`, not `proven`.
 4. Read it once more as someone who has never seen this code. Short sentences, plain words, no praise.

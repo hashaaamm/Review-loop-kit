@@ -2,6 +2,7 @@
 
 import contextlib
 import copy
+import hashlib
 import importlib.util
 import io
 import json
@@ -196,6 +197,30 @@ class Walkthrough(unittest.TestCase):
         self.w["map"]["edges"][0]["to"] = "nowhere"
         self.w["route"] = ["intent", "summary"]
         self.refused("points at `gone`", "points at `nobody`", "points at `nowhere`", "points at `summary`")
+
+    def test_a_changed_stop_shows_what_it_replaced(self):
+        stops = {s["id"]: s for s in self.w["stops"]}
+        del stops["route"]["was"], stops["route"]["was_line"]
+        stops["save"]["was"] = stops["save"]["code"]
+        stops["cover"]["was"], stops["cover"]["was_line"] = "old", 8
+        self.refused(
+            "stop route: is `changed`, so give in `was`",
+            "stop save: `was` and `code` are the same",
+            "stop cover: `was` is for a `changed` stop",
+        )
+
+    def stops_of_the_page(self):
+        data = json.loads(re.search(r'id="data">(.*?)</script>', self.page(), re.S).group(1))
+        return {s["id"]: s for s in data["stops"]}
+
+    def test_a_stop_of_a_pull_request_links_to_its_line_there(self):
+        self.assertNotIn("diff_url", self.stops_of_the_page()["route"])
+        self.w["target"]["url"] = "https://github.com/acme/claims/pull/128"
+        self.w["stops"][-1]["change"] = "same"
+        stops = self.stops_of_the_page()
+        path = hashlib.sha256(b"claims/router.py").hexdigest()
+        self.assertEqual(stops["route"]["diff_url"], f"https://github.com/acme/claims/pull/128/files#diff-{path}R31")
+        self.assertNotIn("diff_url", stops[self.w["stops"][-1]["id"]])
 
     def test_a_map_that_cannot_be_read_is_refused(self):
         nodes = self.w["map"]["nodes"]

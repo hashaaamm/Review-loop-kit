@@ -71,14 +71,24 @@ blockquote { margin: 16px 0 10px; padding: 16px 20px; border-radius: 14px; backg
 .big.high, .big.critical { color: var(--red); } .big.medium { color: var(--amber); } .big.low { color: var(--good); }
 .top .panel > p + p { margin-top: 10px; }
 
-/* Choosing a view */
-.pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 22px; }
-.pick button { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 15px 18px; display: grid; gap: 2px; align-content: start; }
-.pick button:hover { border-color: var(--cyan); }
-.pick button[aria-current="true"] { background: var(--cyan-soft); border-color: var(--cyan); }
-.pick b { font-size: 17px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.pick b small { font-size: 13.5px; font-weight: 600; color: var(--cyan); white-space: nowrap; }
-.pick span { font-size: 15px; line-height: 1.35; color: var(--muted); }
+/* What needs a look, before anything else */
+.finds { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 26px; }
+.find { text-align: left; display: grid; gap: 4px; align-content: start; padding: 14px 18px; border-radius: 16px; border: 1px solid transparent; background: var(--amber-soft); }
+.find.bad { background: var(--red-soft); } .find.good { background: var(--good-soft); }
+.find .big { font-size: 30px; text-transform: none; color: var(--amber); } .find.bad .big { color: var(--red); } .find.good .big { color: var(--good); }
+.find span { font-size: 15px; line-height: 1.35; }
+button.find:hover { border-color: var(--cyan); }
+
+/* The route: the views to read, in order */
+.route { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 16px 0 12px; }
+.route button { width: 100%; height: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px 14px 58px; display: grid; gap: 2px; align-content: start; position: relative; }
+.route button:hover { border-color: var(--cyan); }
+.route button[aria-current="true"] { background: var(--cyan-soft); border-color: var(--cyan); }
+.route i { position: absolute; left: 16px; top: 15px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 15px; background: var(--cyan-soft); color: var(--cyan); }
+.route [aria-current="true"] i { background: var(--cyan); color: var(--on); } .route .done i { background: var(--good-soft); color: var(--good); }
+.route b { font-size: 17px; } .route span { font-size: 15px; line-height: 1.35; color: var(--muted); }
+.bar nav button small { font-size: 13px; font-weight: 700; margin-right: 6px; opacity: .75; }
+.onward { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
 
 section { padding: 60px 0 0; }
 .lead { color: var(--muted); max-width: 66ch; margin: 8px 0 24px; }
@@ -97,6 +107,13 @@ pre { margin: 16px 0 0; padding: 14px 0; border-radius: 14px; background: var(--
 pre span { display: block; padding: 0 16px 0 calc(16px + 2.6em); text-indent: -2.6em; white-space: pre-wrap; overflow-wrap: anywhere; }
 pre i { font-style: normal; display: inline-block; width: 2.6em; text-indent: 0; color: var(--muted); user-select: none; }
 pre .hot { background: var(--amber-soft); }
+/* Before and after: what was taken out, and what came in its place */
+pre.diff span { padding-left: calc(16px + 4em); text-indent: -4em; }
+pre.diff b { font-weight: 400; display: inline-block; width: 1.4em; text-indent: 0; color: var(--muted); user-select: none; }
+pre .del { background: var(--red-soft); } pre .add { background: var(--good-soft); }
+pre .del b { color: var(--red); } pre .add b { color: var(--good); }
+pre.diff .hot { box-shadow: inset 4px 0 var(--amber); } pre.diff .hot:not(.add) { background: none; }
+.key { margin-top: 8px; font-size: 14.5px; color: var(--muted); }
 .wide { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; } .wide pre { margin-top: 0; align-self: start; }
 .walk { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .walk > span { display: flex; gap: 8px; min-width: 0; } .walk > span:first-child { flex-direction: column; gap: 0; font-size: 15px; line-height: 1.35; }
@@ -224,13 +241,11 @@ footer h3 { font-size: 17px; color: var(--ink); } footer .cols { margin: 0; gap:
   .change { gap: 10px; } .change > i { display: none; }
   .side > .stop { position: static; }
   .wide pre { margin-top: 18px; }
-  .pick { grid-template-columns: 1fr 1fr; }
   .panel { padding: 22px 18px; }
   header { padding-top: 44px; } section { padding-top: 48px; }
   .map svg.draw { min-width: 860px; } .swipe { display: block; }
 }
 @media (max-width: 620px) {
-  .pick { grid-template-columns: 1fr; }
   .heads { display: none; } .link { grid-template-columns: minmax(0, 1fr); gap: 6px; } .link > i { display: none; }
   .pair { grid-template-columns: minmax(0, 1fr); gap: 5px; margin-bottom: 14px; } .pair > em { justify-self: start; } .pair.small { display: none; }
   .flow svg.draw { min-width: 560px; }
@@ -238,7 +253,7 @@ footer h3 { font-size: 17px; color: var(--ink); } footer .cols { margin: 0; gap:
   .meter div { padding: 0 8px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-@media print { .bar, .pick, .out, .foot { display: none; } body { background: #fff; } }
+@media print { .bar, .way, .onward, .out, .foot { display: none; } body { background: #fff; } }
 </style>
 </head>
 <body>
@@ -263,6 +278,8 @@ footer h3 { font-size: 17px; color: var(--ink); } footer .cols { margin: 0; gap:
   var PART = { intent: "criteria", map: "map", story: "stories", standards: "standards", risk: "risks", design: "design", proof: "criteria", onboarding: "onboarding" };
   var PROOF = { proven: ["good", "Proven"], partly: ["you", "Partly proven"], missing: ["bad", "Not proven"] };
   var made = Object.keys(VIEWS).filter(function (v) { return W.views.indexOf(v) >= 0; });
+  /* The suggested route first, then the other views that were made */
+  var order = W.route.concat(made.filter(function (v) { return W.route.indexOf(v) < 0; })), seen = {};
   var page = document.getElementById("page"), nav = document.getElementById("nav");
   var stops = {}, unclear = {}, cannot = {}, results = {}, view = "", stopId = W.stops[0].id, story = 0, step = 0;
   W.stops.forEach(function (s) { stops[s.id] = s; });
@@ -274,16 +291,34 @@ footer h3 { font-size: 17px; color: var(--ink); } footer .cols { margin: 0; gap:
   function each(q, fn) { Array.prototype.forEach.call(page.querySelectorAll(q), fn); }
   function where(s) {
     var text = esc(s.file + ":" + s.line);
-    return W.code_url && s.change !== "removed" ? '<a href="' + esc(W.code_url + s.file.split("/").map(encodeURIComponent).join("/") + "#L" + s.line) + '" target="_blank" rel="noopener">' + text + "</a>" : text;
+    if (W.code_url && s.change !== "removed") text = '<a href="' + esc(W.code_url + s.file.split("/").map(encodeURIComponent).join("/") + "#L" + s.line) + '" target="_blank" rel="noopener">' + text + "</a>";
+    /* render.py works this address out, for a stop that is part of a pull request */
+    return text + (s.diff_url ? ' · <a href="' + esc(s.diff_url) + '" target="_blank" rel="noopener">in the pull request</a>' : "");
   }
   function jump(id) { return '<button class="jump" type="button" data-stop="' + esc(id) + '">' + esc(stops[id].title) + "</button>"; }
 
   /* ---- one stop ---- */
+  /* The lines of before and now in one list: what stayed, what went, what came */
+  function changes(a, b) {
+    var n = a.length, m = b.length, t = [], i, j, out = [];
+    for (i = n; i >= 0; i--) { t[i] = []; for (j = m; j >= 0; j--) t[i][j] = i === n || j === m ? 0 : a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]); }
+    for (i = 0, j = 0; i < n || j < m;) {
+      if (i < n && j < m && a[i] === b[j]) { out.push(["", b[j], j]); i++; j++; }
+      else if (i < n && (j === m || t[i + 1][j] >= t[i][j + 1])) { out.push(["del", a[i], i]); i++; }
+      else { out.push(["add", b[j], j]); j++; }
+    }
+    return out;
+  }
   function code(s) {
     if (!s.code) return "";
-    return "<pre tabindex=\"0\" aria-label=\"Code\">" + s.code.split("\n").map(function (l, i) {
-      return "<span" + ((s.hot || []).indexOf(i + 1) >= 0 ? ' class="hot"' : "") + "><i>" + (s.line + i) + "</i>" + (esc(l) || " ") + "</span>";
+    function hot(i) { return (s.hot || []).indexOf(i + 1) >= 0 ? " hot" : ""; }
+    if (!s.was) return "<pre tabindex=\"0\" aria-label=\"Code\">" + s.code.split("\n").map(function (l, i) {
+      return '<span class="' + hot(i) + '"><i>' + (s.line + i) + "</i>" + (esc(l) || " ") + "</span>";
     }).join("") + "</pre>";
+    var sign = { "": [" ", ""], del: ["−", "Before: "], add: ["+", "Now: "] };
+    return "<pre class=\"diff\" tabindex=\"0\" aria-label=\"Code, before and now\">" + changes(s.was.split("\n"), s.code.split("\n")).map(function (c) {
+      return '<span class="' + c[0] + (c[0] === "del" ? "" : hot(c[2])) + '"><i>' + ((c[0] === "del" ? s.was_line : s.line) + c[2]) + '</i><b aria-label="' + sign[c[0]][1] + '">' + sign[c[0]][0] + "</b>" + (esc(c[1]) || " ") + "</span>";
+    }).join("") + '</pre><p class="key">Red lines were there before. Green lines are new.' + ((s.hot || []).length ? " The amber bar marks what to look at." : "") + "</p>";
   }
   function stopBox(wide) {
     var s = stops[stopId];
@@ -485,14 +520,22 @@ footer h3 { font-size: 17px; color: var(--ink); } footer .cols { margin: 0; gap:
     proof: "Green tests only count for what they test. Below: how to test it yourself, with commands to copy.", onboarding: "For someone who is new here."
   };
 
+  /* Where to go after this view: the next one of the route, and at the end the questions */
+  function onward(v) {
+    seen[v] = true;
+    var at = W.route.indexOf(v), next = at >= 0 ? W.route[at + 1] : W.route.filter(function (r) { return !seen[r]; })[0];
+    return '<div class="onward">' + (next ? '<button class="plain main" type="button" data-view="' + next + '">Next: ' + esc(VIEWS[next][0]) + '</button><span class="muted">' + esc(VIEWS[next][1]) + "</span>"
+      : '<button class="plain main" type="button" data-end>Last: can you explain it?</button><span class="muted">' + (at >= 0 ? "That was the route." : "You have been through the route.") + "</span>") + "</div>";
+  }
   function show(v, move) {
     view = v;
     var data = W[PART[v]], none = data && data.none, lead = v === "map" && !none ? data.says : LEAD[v];
     var kits = KIT.map(function (k, i) { return k.view === v ? '<button class="plain main" type="button" data-kit="' + i + '" title="' + esc(k.says) + '">' + esc(k.title) + "</button>" : ""; }).join("");
-    $("#view").innerHTML = '<div class="title"><h2>' + esc(VIEWS[v][1]) + "</h2><div>" + kits + '</div></div><p class="lead">' + esc(none ? "" : lead) + "</p>" + (none ? (v === "intent" ? origin() : "") + '<div class="panel" style="margin-top:16px"><p>' + esc(none) + "</p></div>" + (v === "proof" ? testing() : "") : DRAW[v](data));
+    $("#view").innerHTML = '<div class="title"><h2>' + esc(VIEWS[v][1]) + "</h2><div>" + kits + '</div></div><p class="lead">' + esc(none ? "" : lead) + "</p>" + (none ? (v === "intent" ? origin() : "") + '<div class="panel" style="margin-top:16px"><p>' + esc(none) + "</p></div>" + (v === "proof" ? testing() : "") : DRAW[v](data)) + onward(v);
     Array.prototype.forEach.call(document.querySelectorAll("[data-view]"), function (b) {
-      var on = b.dataset.view === v;
+      var on = b.dataset.view === v && !b.closest(".onward, .finds");
       b.setAttribute("aria-current", on);
+      b.classList.toggle("done", !on && !!seen[b.dataset.view] && !!b.closest(".route"));
       if (on && b.parentNode === nav) nav.scrollLeft = b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2;
     });
     if (v === "story" && !none) walk(0); else { var first = $("[data-pick]"); select(first ? first.dataset.pick : stopId, first); }
@@ -539,28 +582,44 @@ footer h3 { font-size: 17px; color: var(--ink); } footer .cols { margin: 0; gap:
     $("#notes").value = lines.join("\n").trim();
   }
 
+  /* ---- what is open, in numbers: the first thing a reader sees ---- */
+  function findings() {
+    var out = [];
+    function add(n, kind, one, more, views) {
+      var v = views.filter(function (x) { return made.indexOf(x) >= 0; })[0], inner = '<b class="big">' + esc(n) + "</b><span>" + esc(n === 1 || typeof n === "string" ? one : more) + "</span>";
+      if (n) out.push(v ? '<button type="button" class="find ' + kind + '" data-view="' + v + '">' + inner + "</button>" : '<div class="find ' + kind + '">' + inner + "</div>");
+    }
+    function count(list, test) { return Array.isArray(list) ? list.filter(test).length : 0; }
+    if (W.intent.status !== "stated") add(W.intent.status === "missing" ? "No reason" : "A guess", W.intent.status === "missing" ? "bad" : "", W.intent.status === "missing" ? "was found for this change" : "at why this change was made", "", ["intent"]);
+    add(count(W.criteria, function (c) { return c.proof === "missing"; }), "bad", "thing that was asked is not proven", "things that were asked are not proven", ["proof", "intent"]);
+    add(count(W.criteria, function (c) { return c.proof === "partly"; }), "", "thing that was asked is partly proven", "things that were asked are partly proven", ["proof", "intent"]);
+    add(count(W.risks, function (r) { return r.level === "critical" || r.level === "high"; }), "bad", "high or critical risk", "high or critical risks", ["risk"]);
+    add(count(W.standards, function (s) { return s.status !== "met"; }), "", "standard is not met", "standards are not met", ["standards"]);
+    add(count(W.design && W.design.rows, function (r) { return r.status !== "same"; }), "", "difference from the agreed design", "differences from the agreed design", ["design"]);
+    return '<div class="finds">' + (out.join("") || '<div class="find good"><span>Nothing open was found in the views that were made. The page says below what was not checked.</span></div>') + "</div>";
+  }
+
   /* ---- the page ---- */
   var I = W.intent, says = { stated: ["good", "Stated"], inferred: ["you", "Inferred, please check"], missing: ["bad", "Missing"] }[I.status];
   var left = Object.keys(VIEWS).filter(function (v) { return made.indexOf(v) < 0; });
   page.innerHTML = "<header><h1>" + esc(W.title) + '</h1><p class="about">' + [link(W.target), W.state ? esc(W.state.charAt(0).toUpperCase() + W.state.slice(1)) : "", esc(W.size), W.commit ? "commit " + esc(W.commit.slice(0, 8)) : "", esc(W.date)].filter(Boolean).join(" · ") + "</p>" + (W.example ? '<p class="example">An example with made-up data</p>' : "") +
-    '<p class="short">' + esc(W.summary) + '</p><div class="top"><div class="panel"><div class="row"><h3>The intent</h3>' + mark(says[0], says[1]) + "</div><p><b>Before:</b> " + esc(I.before) + "</p><p><b>Goal:</b> " + esc(I.goal) + "</p>" +
+    '<p class="short">' + esc(W.summary) + "</p>" + findings() + '<div class="top"><div class="panel"><div class="row"><h3>The intent</h3>' + mark(says[0], says[1]) + "</div><p><b>Before:</b> " + esc(I.before) + "</p><p><b>Goal:</b> " + esc(I.goal) + "</p>" +
     (I.quote ? "<blockquote>“" + esc(I.quote) + "”</blockquote>" : "") + '<p class="small muted">Source: ' + (link(I.source) || "none found") + "</p>" + "</div>" +
     '<div class="panel"><div class="row"><h3>The risk</h3><span class="muted small">About ' + esc(W.minutes) + ' minutes</span></div><p class="big ' + W.risk + '">' + esc(W.risk) + "</p><p>" + esc(W.risk_why) + "</p></div></div></header>" +
-    '<div><h3>Choose a walkthrough</h3><p class="muted">Suggested: ' + W.route.map(function (v) { return esc(VIEWS[v][0]); }).join(", then ") + ". " + esc(W.route_why) + '</p><div class="pick">' + made.map(function (v) {
-      var n = W.route.indexOf(v);
-      return '<button type="button" data-view="' + v + '"><b>' + esc(VIEWS[v][0]) + (n >= 0 ? "<small>Suggested " + (n + 1) + "</small>" : "") + "</b><span>" + esc(VIEWS[v][1]) + "</span></button>";
-    }).join("") + '</div></div><section id="view"></section>' +
-    '<section class="gate"><h2>Can you explain it?</h2><p class="lead">Answer each one yourself before you open it. If you cannot, the review is not done yet.</p>' + W.explain.map(function (q, i) {
+    '<div class="way"><h3>Read it in this order</h3><p class="muted">' + esc(W.route_why) + '</p><ol class="route">' + W.route.map(function (v, n) {
+      return '<li><button type="button" data-view="' + v + '"><i>' + (n + 1) + "</i><b>" + esc(VIEWS[v][0]) + "</b><span>" + esc(VIEWS[v][1]) + "</span></button></li>";
+    }).join("") + "</ol>" + (order.length > W.route.length ? '<p class="small muted">Also made: ' + order.slice(W.route.length).map(function (v) { return '<button class="jump" type="button" data-view="' + v + '">' + esc(VIEWS[v][0]) + "</button>"; }).join(", ") + ".</p>" : "") + '</div><section id="view"></section>' +
+    '<section class="gate" id="explain"><h2>Can you explain it?</h2><p class="lead">Answer each one yourself before you open it. If you cannot, the review is not done yet.</p>' + W.explain.map(function (q, i) {
       return "<details><summary>" + esc(q.question) + "</summary><div><p>" + esc(q.answer) + '</p><div class="foot"><button class="plain" type="button" data-cannot="' + i + '" aria-pressed="false">I could not explain this</button></div></div></details>';
     }).join("") + '<div class="panel out"><h3>Your notes</h3><p class="muted">What you marked as unclear, and what you tested. Paste it in the chat with your coding agent, or in the pull request.</p><textarea id="notes" readonly aria-label="Your notes"></textarea><button class="plain main" type="button" id="copy">Copy</button> <span class="small muted" id="said" role="status"></span></div></section>' +
     '<footer><div class="cols"><div><h3>Checks</h3><ul>' + ((W.checks || []).map(function (c) { return "<li>" + esc(c.name) + ": " + esc(c.result) + "</li>"; }).join("") || "<li>None seen</li>") + "</ul></div><div><h3>Not checked</h3><ul>" + ((W.not_checked || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") || "<li>Nothing was named</li>") + "</ul></div></div>" +
     (left.length ? '<p style="margin-top:24px">Not made: ' + left.map(function (v) { return esc(VIEWS[v][0]); }).join(", ") + ". Ask for them with --view.</p>" : "") + "</footer>";
-  nav.innerHTML = made.map(function (v) { return '<button type="button" data-view="' + v + '">' + esc(VIEWS[v][0]) + "</button>"; }).join("");
+  nav.innerHTML = order.map(function (v, n) { return '<button type="button" data-view="' + v + '">' + (n < W.route.length ? "<small>" + (n + 1) + "</small>" : "") + esc(VIEWS[v][0]) + "</button>"; }).join("");
 
   var root = document.documentElement, theme = document.getElementById("theme");
   function paint(dark) { root.dataset.theme = dark ? "dark" : "light"; theme.textContent = dark ? "Light" : "Dark"; }
   function act(e) {
-    var t = e.target.closest("[data-view],[data-step],[data-stop],[data-go],[data-unclear],[data-story],[data-walk],[data-kit],[data-cannot],[data-copy],[data-result],#copy,#theme");
+    var t = e.target.closest("[data-view],[data-step],[data-stop],[data-go],[data-unclear],[data-story],[data-walk],[data-kit],[data-cannot],[data-copy],[data-result],[data-end],#copy,#theme");
     if (!t) return;
     var d = t.dataset;
     if (t.id === "theme") {
@@ -580,7 +639,8 @@ footer h3 { font-size: 17px; color: var(--ink); } footer .cols { margin: 0; gap:
       results[r[0]] = results[r[0]] === r[1] ? "" : r[1];
       each('[data-result^="' + r[0] + ':"]', function (b) { b.setAttribute("aria-pressed", b.dataset.result === r[0] + ":" + results[r[0]]); });
       notes();
-    } else if (d.view) show(d.view, true);
+    } else if ("end" in d) document.getElementById("explain").scrollIntoView();
+    else if (d.view) show(d.view, true);
     else if (d.step) walk(+d.step);
     else if (d.stop) select(d.stop, t);
     else if (d.go) { select(W.stops[W.stops.indexOf(stops[stopId]) + +d.go].id); (($('[data-go="' + d.go + '"]:not(:disabled)')) || $("[data-go]:not(:disabled)")).focus(); }

@@ -9,7 +9,7 @@ All text is plain text: no Markdown, no backticks and no HTML.
 | Field | What it holds |
 | --- | --- |
 | `title` | What the change does, in a few words |
-| `target` | `{ "label": "PR 128", "url": "https://..." }`. *`url`* |
+| `target` | `{ "label": "PR 128", "url": "https://..." }`. *`url`*: always give it for a pull request. When it is one on GitHub, every stop that changed also links to its line in "Files changed" |
 | `date` | The day you made this, `2026-03-12` |
 | `summary` | Two to four sentences: what changed, what works, what does not yet |
 | `risk`, `risk_why` | `low`, `medium`, `high` or `critical`, and one sentence |
@@ -57,6 +57,7 @@ The places in the code that explain it, in reading order: three to eight as a ru
 | `question` | One question that makes the reader think. A stop in code that did not change is fine: its `change` is `same` |
 | *`code`* | At most 18 lines, copied exactly. For instructions or documents, the sentences that matter |
 | *`hot`* | The lines to mark, counted from 1 in `code` |
+| *`was`*, *`was_line`* | For a `changed` stop with `code`, both are needed: the old lines that `code` replaces, at most 18, copied exactly from the base, and the first of them in the old file. The page shows them as one list: red for what went, green for what came. A `removed` stop has its old lines in `code` |
 | *`node`* | The box on the map this belongs to |
 
 ## One file, or several

@@ -20,6 +20,7 @@ when the arguments are wrong.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -56,6 +57,8 @@ SECRET = re.compile(
     r"gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|sk-[\w-]{20,}|xox[abprs]-[\w-]{10,}"
     r"|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 )
+# A pull request on GitHub. "Files changed" has an anchor for every line: the hash of the path, a side, the line.
+PULL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 # People paste these commands without much thought, so what can do harm outside a test is refused. Not a full list.
 HARM = re.compile(
     r"\bsudo\b|\|\s*(?:ba|z|da)?sh\b|\brm\s+-\w+\s+[\"']?(?:/|~|\$HOME)|\bgit\s+push\b|\bgh\s+pr\s+merge\b"
@@ -208,7 +211,7 @@ def check_top(c: Check, w: dict) -> None:
 def check_stops(c: Check, stops: list, nodes: set) -> None:
     for stop in stops:
         where = f"stop {stop.get('id', '?')}" if isinstance(stop, dict) else "stop"
-        stop = c.item(where, stop, "id title file line change what why question", "code hot node")
+        stop = c.item(where, stop, "id title file line change what why question", "code hot node was was_line")
         c.one_of(where, stop, "change", CHANGE)
         c.short(where, stop.get("title"), 60)
         if not isinstance(stop.get("line"), int):
@@ -218,6 +221,19 @@ def check_stops(c: Check, stops: list, nodes: set) -> None:
             c.say(f"{where}: `file` must be a path inside the repository")
         if len(str(stop.get("code", "")).split("\n")) > 18:
             c.say(f"{where}: `code` is over 18 lines; show the lines that matter")
+        # A reader judges a change by what it replaced, so a changed stop shows both.
+        was = stop.get("was")
+        if stop.get("change") == "changed" and stop.get("code") and not was:
+            c.say(f"{where}: is `changed`, so give in `was` the old lines that `code` replaces, and `was_line`")
+        if was is not None:
+            if stop.get("change") != "changed" or not stop.get("code"):
+                c.say(f"{where}: `was` is for a `changed` stop with `code`; a removed stop has its old lines in `code`")
+            if not isinstance(stop.get("was_line"), int):
+                c.say(f"{where}: `was` needs `was_line`, the first of those lines in the old file, a whole number")
+            if len(str(was).split("\n")) > 18:
+                c.say(f"{where}: `was` is over 18 lines; show the lines that matter")
+            if was == stop.get("code"):
+                c.say(f"{where}: `was` and `code` are the same, so nothing changed here: make it `same`")
         if stop.get("node"):
             c.known(where, stop["node"], nodes)
 
@@ -355,7 +371,10 @@ def marked_up(value: object, where: str = "") -> list:
     """Where text holds backticks, which the page shows as they are. Quotes, code and commands may hold them."""
     if isinstance(value, dict):
         return [
-            f for key, v in value.items() if key not in ("quote", "code", "run") for f in marked_up(v, f"{where} {key}")
+            f
+            for key, v in value.items()
+            if key not in ("quote", "code", "was", "run")
+            for f in marked_up(v, f"{where} {key}")
         ]
     if isinstance(value, list):
         return [f for n, v in enumerate(value, 1) for f in marked_up(v, f"{where} {n}")]
@@ -429,13 +448,27 @@ def as_json(value: object) -> str:
     return text.replace("\u2028", " ").replace("\u2029", " ")
 
 
+def with_links(w: dict) -> dict:
+    """Each stop that is part of a pull request on GitHub gets the address of its line in "Files changed"."""
+    pull = PULL.match(str(w["target"].get("url", "")))
+    if not pull:
+        return w
+    stops = []
+    for stop in w["stops"]:
+        if stop["change"] != "same":
+            path, side = hashlib.sha256(stop["file"].encode()).hexdigest(), "L" if stop["change"] == "removed" else "R"
+            stop = {**stop, "diff_url": f"{pull.group(0)}/files#diff-{path}{side}{stop['line']}"}
+        stops.append(stop)
+    return {**w, "stops": stops}
+
+
 def as_html(w: dict, diagrams: list) -> str:
     # Split, not replaced one after the other: the data may hold the word __KIT__.
     page = (HERE / "template.html").read_text(encoding="utf-8")
     top, rest = page.split("__DATA__")
     middle, end = rest.split("__KIT__")
     title = html.escape(str(w["title"]))
-    return top.replace("__TITLE__", title) + as_json(w) + middle + as_json(diagrams) + end
+    return top.replace("__TITLE__", title) + as_json(with_links(w)) + middle + as_json(diagrams) + end
 
 
 def read_json(path: Path) -> object:

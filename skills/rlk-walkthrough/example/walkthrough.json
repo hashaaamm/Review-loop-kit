@@ -53,6 +53,8 @@
       "why": "The route stays thin, so all the steps live in one place.",
       "question": "How does the server know that the customer confirmed?",
       "code": "@router.post(\"/claims\", status_code=201)\ndef create_claim(\n    request: ClaimRequest,\n    user: User = Depends(current_user),\n) -> ClaimResponse:\n    return submit_claim(request)",
+      "was": "@router.post(\"/claims\", status_code=501)\ndef create_claim(\n    user: User = Depends(current_user),\n) -> None:\n    raise NotImplementedError(\"claims are reported by phone\")",
+      "was_line": 31,
       "hot": [6]
     },
     {
@@ -92,6 +94,8 @@
       "why": "All database access goes through the repository.",
       "question": "If the same request arrives twice, what is in the table?",
       "code": "def save_claim(policy: Policy, request: ClaimRequest) -> Claim:\n    claim = Claim(policy_id=policy.id, **request.fields())\n    session.add(claim)\n    session.commit()\n    return claim",
+      "was": "def save_claim(policy: Policy, fields: dict) -> Claim:\n    claim = Claim(policy_id=policy.id, **fields)\n    session.add(claim)\n    return claim",
+      "was_line": 47,
       "hot": [3, 4]
     },
     {
